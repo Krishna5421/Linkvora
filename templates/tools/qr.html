@@ -1,0 +1,142 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>QR codes</span></div>
+    <h1>QR code studio</h1>
+    <p>Generate scannable codes for any link, customise the colours, and download PNG or SVG.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--outline btn--sm" href="{% url 'links:list' %}"><i data-lucide="link-2"></i> All links</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div id="qr-page">
+  <div class="dash-grid dash-grid--equal" style="align-items:start;margin-bottom:18px">
+    <section class="chart-card">
+      <div class="chart-card__head">
+        <div><h2>Design a code</h2><p class="muted">High-contrast colours scan most reliably.</p></div>
+      </div>
+
+      <form id="qr-form" class="stack" style="--gap:14px" novalidate>
+        <div class="field">
+          <label class="label" for="qr-link">Use one of your links</label>
+          <select class="select" id="qr-link">
+            <option value="">— Choose a link (optional) —</option>
+            {% for link in links %}
+              <option value="{{ link.pk }}" data-url="{{ request.scheme }}://{{ request.get_host }}/{{ link.alias }}/">/{{ link.alias }}/ — {{ link.description|default:link.original_url|truncatechars:52 }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="qr-url">…or enter any URL</label>
+          <input class="input" id="qr-url" type="text" inputmode="url" placeholder="https://example.com">
+          <p class="hint">If you pick a link above, its short URL is encoded instead.</p>
+        </div>
+
+        <div class="field">
+          <label class="label" for="qr-name">Name</label>
+          <input class="input" id="qr-name" type="text" maxlength="120" placeholder="Conference badge">
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label class="label" for="qr-fg">Foreground</label>
+            <input class="input input--color" id="qr-fg" type="color" value="#080D19">
+          </div>
+          <div class="field">
+            <label class="label" for="qr-bg">Background</label>
+            <input class="input input--color" id="qr-bg" type="color" value="#FFFFFF">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="qr-size">Size — <span id="qr-size-value">420</span> px</label>
+          <input class="range" id="qr-size" type="range" min="160" max="1024" step="20" value="420">
+        </div>
+
+        <div class="field">
+          <label class="label" for="qr-ecc">Error correction</label>
+          <select class="select" id="qr-ecc">
+            {% for value, label in error_levels %}
+              <option value="{{ value }}" {% if value == 'M' %}selected{% endif %}>{{ label }}{% if value == 'M' %} (recommended){% endif %}</option>
+            {% endfor %}
+          </select>
+          <p class="hint">Higher correction survives damage but makes the pattern denser.</p>
+        </div>
+
+        <p class="error-text" id="qr-error" role="alert" hidden><span></span></p>
+
+        <div class="form-actions">
+          <button class="btn btn--primary" type="submit" id="qr-submit"><i data-lucide="qr-code"></i> Generate &amp; save</button>
+          <button class="btn btn--outline" type="button" id="qr-preview-btn">Preview only</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="chart-card qr-preview-card">
+      <div class="chart-card__head">
+        <div><h2>Preview</h2><p class="muted">Scan with any camera app</p></div>
+      </div>
+      <div class="qr-canvas">
+        <img id="qr-image" alt="QR code preview" hidden>
+        <div id="qr-placeholder" class="qr-placeholder">
+          <i data-lucide="scan-line"></i>
+          <p class="small muted">Your QR code appears here.</p>
+        </div>
+      </div>
+      <div class="cluster" style="justify-content:center;margin-top:14px">
+        <a class="btn btn--outline btn--sm" id="qr-png" href="#" hidden>Download PNG</a>
+        <a class="btn btn--outline btn--sm" id="qr-svg" href="#" hidden>Download SVG</a>
+      </div>
+      <p class="tiny muted center" id="qr-target" style="margin-top:10px">Nothing encoded yet.</p>
+    </section>
+  </div>
+
+  <section class="chart-card">
+    <div class="chart-card__head">
+      <div><h2>Saved QR codes</h2><p class="muted">Your codes stay editable and downloadable</p></div>
+      <span class="badge" id="qr-count">0</span>
+    </div>
+    <div class="qr-grid" id="qr-grid">
+      <div class="skeleton" style="height:180px"></div>
+      <div class="skeleton" style="height:180px"></div>
+      <div class="skeleton" style="height:180px"></div>
+    </div>
+    <div class="empty" id="qr-empty" hidden style="margin-top:8px">
+      <div class="empty__icon"><i data-lucide="qr-code"></i></div>
+      <h3>No saved QR codes yet</h3>
+      <p>Generate one above — it will appear here with download and rename actions.</p>
+    </div>
+  </section>
+
+  <div class="modal" id="qr-rename-modal" role="dialog" aria-modal="true" aria-labelledby="qr-rename-title" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__panel" style="max-width:420px">
+      <div class="modal__head">
+        <div><h3 id="qr-rename-title">Rename QR code</h3></div>
+        <button class="modal__close" type="button" data-modal-close aria-label="Close">✕</button>
+      </div>
+      <form id="qr-rename-form" class="stack" style="--gap:14px" novalidate>
+        <div class="field">
+          <label class="label" for="qr-rename-input">Name</label>
+          <input class="input" id="qr-rename-input" type="text" maxlength="120" required>
+        </div>
+        <div class="modal__footer">
+          <button class="btn btn--outline" type="button" data-modal-close>Cancel</button>
+          <button class="btn btn--primary" type="submit">Save name</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/qr.js' %}" defer></script>
+{% endblock %}
