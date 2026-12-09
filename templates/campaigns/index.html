@@ -1,0 +1,140 @@
+{% extends "dashboard/base.html" %}
+{% load static humanize %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Campaigns</span></div>
+    <h1>Campaigns</h1>
+    <p>Compare link performance across launches, channels and time windows.</p>
+  </div>
+  <div class="page-head__actions">
+    <button class="btn btn--primary btn--sm" type="button" data-modal-open="#campaign-modal" id="new-campaign">
+      <i data-lucide="megaphone"></i> New campaign
+    </button>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div id="campaigns-page">
+  <div class="kpi-grid" style="margin-bottom:18px">
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="megaphone"></i> Campaigns</div>
+      <div class="kpi__value" data-count="{{ campaigns|length }}">{{ campaigns|length }}</div>
+      <div class="kpi__foot">Active, paused and archived</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="link-2"></i> Assigned links</div>
+      <div class="kpi__value" data-count="{{ campaign_links }}">{{ campaign_links|intcomma }}</div>
+      <div class="kpi__foot">{{ live_count }} live campaign{{ live_count|pluralize }}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="mouse-pointer-click"></i> Total clicks</div>
+      <div class="kpi__value" data-count="{{ campaign_clicks }}">{{ campaign_clicks|intcomma }}</div>
+      <div class="kpi__foot">All-time, across campaigns</div>
+    </div>
+  </div>
+
+  {% if campaigns %}
+    <div class="stack" style="--gap:14px">
+      {% for campaign in campaigns %}
+        <article class="campaign-card" data-campaign-id="{{ campaign.pk }}">
+          <div class="campaign-card__head">
+            <div style="min-width:0">
+              <div class="cluster" style="--gap:8px">
+                <h2 style="font-size:1rem;margin:0">{{ campaign.name }}</h2>
+                <span class="badge {% if campaign.status == 'active' %}badge--active{% elif campaign.status == 'paused' %}badge--warning{% else %}badge--archived{% endif %} badge--dot">{{ campaign.get_status_display }}</span>
+                {% if campaign.is_live %}<span class="badge badge--accent">Live now</span>{% endif %}
+              </div>
+              <p class="small muted" style="margin:6px 0 0">{{ campaign.description|default:"No description." }}</p>
+              <p class="tiny muted" style="margin:6px 0 0">
+                {% if campaign.start_date %}{{ campaign.start_date|date:"d M Y" }}{% else %}No start date{% endif %}
+                →
+                {% if campaign.end_date %}{{ campaign.end_date|date:"d M Y" }}{% else %}Open ended{% endif %}
+              </p>
+            </div>
+            <div class="row-actions">
+              <a class="icon-btn" href="{% url 'links:list' %}?campaign={{ campaign.pk }}" title="View campaign links" aria-label="View links">
+                <i data-lucide="link-2"></i>
+              </a>
+              <button class="icon-btn" type="button" title="Edit campaign" aria-label="Edit campaign"
+                      data-campaign-edit="{{ campaign.pk }}" data-campaign='{"name":"{{ campaign.name|escapejs }}","description":"{{ campaign.description|escapejs }}","start":"{{ campaign.start_date|date:"Y-m-d" }}","end":"{{ campaign.end_date|date:"Y-m-d" }}","status":"{{ campaign.status }}"}'>
+                <i data-lucide="pencil"></i>
+              </button>
+              <button class="icon-btn" type="button" title="Delete campaign" aria-label="Delete campaign"
+                      data-campaign-delete="{{ campaign.pk }}" data-campaign-name="{{ campaign.name }}">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="campaign-stats">
+            <div><strong>{{ campaign.link_count|default:0 }}</strong><span>Links</span></div>
+            <div><strong>{{ campaign.clicks|default:0|intcomma }}</strong><span>Clicks</span></div>
+            <div><strong>{{ campaign.created_at|date:"d M Y" }}</strong><span>Created</span></div>
+          </div>
+
+          <div class="campaign-bar" style="--w:{% widthratio campaign.clicks|default:0 top_clicks 100 %}%">
+            <span></span>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <div class="empty__icon"><i data-lucide="megaphone"></i></div>
+      <h3>No campaigns yet</h3>
+      <p>Create a campaign, assign links to it, then compare performance side by side.</p>
+      <button class="btn btn--primary" type="button" data-modal-open="#campaign-modal">Create a campaign</button>
+    </div>
+  {% endif %}
+
+  <div class="modal" id="campaign-modal" role="dialog" aria-modal="true" aria-labelledby="campaign-modal-title" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__panel">
+      <div class="modal__head">
+        <div><h3 id="campaign-modal-title">New campaign</h3><p class="tiny muted" style="margin-top:4px">Give it a clear name and dates.</p></div>
+        <button class="modal__close" type="button" data-modal-close aria-label="Close">✕</button>
+      </div>
+      <form id="campaign-form" class="stack" style="--gap:14px" novalidate>
+        <div class="field">
+          <label class="label" for="campaign-name">Campaign name</label>
+          <input class="input" id="campaign-name" type="text" maxlength="120" placeholder="Autumn product launch" required>
+        </div>
+        <div class="field">
+          <label class="label" for="campaign-description">Description</label>
+          <textarea class="textarea" id="campaign-description" rows="3" maxlength="600" placeholder="What this campaign is about."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label class="label" for="campaign-start">Start date</label>
+            <input class="input" id="campaign-start" type="date">
+          </div>
+          <div class="field">
+            <label class="label" for="campaign-end">End date</label>
+            <input class="input" id="campaign-end" type="date">
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="campaign-status">Status</label>
+          <select class="select" id="campaign-status">
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+        <p class="error-text" id="campaign-error" role="alert" hidden><span></span></p>
+        <div class="modal__footer">
+          <button class="btn btn--outline" type="button" data-modal-close>Cancel</button>
+          <button class="btn btn--primary" type="submit" id="campaign-submit">Save campaign</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/workspace.js' %}" defer></script>
+{% endblock %}

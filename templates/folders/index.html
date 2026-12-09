@@ -1,0 +1,103 @@
+{% extends "dashboard/base.html" %}
+{% load static humanize %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Folders</span></div>
+    <h1>Folders</h1>
+    <p>Group links by project, client or channel. Deleting a folder never deletes its links.</p>
+  </div>
+  <div class="page-head__actions">
+    <button class="btn btn--primary btn--sm" type="button" data-modal-open="#folder-modal" id="new-folder">
+      <i data-lucide="folder-plus"></i> New folder
+    </button>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div id="folders-page">
+  <div class="kpi-grid" style="margin-bottom:18px">
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="folder"></i> Folders</div>
+      <div class="kpi__value" data-count="{{ folders|length }}">{{ folders|length }}</div>
+      <div class="kpi__foot">Up to 100 per account</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="link-2"></i> Organised links</div>
+      <div class="kpi__value" data-count="{{ folder_links }}">{{ folder_links|intcomma }}</div>
+      <div class="kpi__foot">{{ folder_clicks|intcomma }} clicks in folders</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="inbox"></i> Unfiled</div>
+      <div class="kpi__value" data-count="{{ unfiled }}">{{ unfiled|intcomma }}</div>
+      <div class="kpi__foot"><a href="{% url 'links:list' %}" style="color:var(--accent-2)">View unorganised links</a></div>
+    </div>
+  </div>
+
+  {% if folders %}
+    <div class="folder-grid">
+      {% for folder in folders %}
+        <article class="folder-card" data-folder-id="{{ folder.pk }}">
+          <div class="folder-card__top">
+            <span class="folder-dot" style="background:{{ folder.color }}"></span>
+            <div class="folder-card__title">{{ folder.name }}</div>
+            <div class="row-actions">
+              <button class="icon-btn" type="button" title="Rename folder" aria-label="Rename {{ folder.name }}"
+                      data-folder-edit="{{ folder.pk }}" data-folder-name="{{ folder.name }}" data-folder-color="{{ folder.color }}">
+                <i data-lucide="pencil"></i>
+              </button>
+              <button class="icon-btn" type="button" title="Delete folder" aria-label="Delete {{ folder.name }}"
+                      data-folder-delete="{{ folder.pk }}" data-folder-name="{{ folder.name }}" data-folder-links="{{ folder.link_count }}">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </div>
+          </div>
+          <div class="folder-card__meta">
+            <span>{{ folder.link_count }} link{{ folder.link_count|pluralize }}</span>
+            <span>{{ folder.clicks|default:0|intcomma }} clicks</span>
+          </div>
+          <a class="btn btn--outline btn--sm btn--block" href="{% url 'links:list' %}?folder={{ folder.pk }}">View links</a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <div class="empty__icon"><i data-lucide="folder-open"></i></div>
+      <h3>No folders yet</h3>
+      <p>Folders keep large workspaces tidy — create one for each project or client.</p>
+      <button class="btn btn--primary" type="button" data-modal-open="#folder-modal">Create your first folder</button>
+    </div>
+  {% endif %}
+
+  <div class="modal" id="folder-modal" role="dialog" aria-modal="true" aria-labelledby="folder-modal-title" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__panel" style="max-width:480px">
+      <div class="modal__head">
+        <div><h3 id="folder-modal-title">New folder</h3><p class="tiny muted" style="margin-top:4px">Rename or delete it any time.</p></div>
+        <button class="modal__close" type="button" data-modal-close aria-label="Close">✕</button>
+      </div>
+      <form id="folder-form" class="stack" style="--gap:14px" novalidate>
+        <div class="field">
+          <label class="label" for="folder-name">Folder name</label>
+          <input class="input" id="folder-name" type="text" maxlength="80" placeholder="Spring campaign" required>
+        </div>
+        <div class="field">
+          <label class="label" for="folder-color">Colour</label>
+          <input class="input input--color" id="folder-color" type="color" value="#8067FF">
+        </div>
+        <p class="error-text" id="folder-error" role="alert" hidden><span></span></p>
+        <div class="modal__footer">
+          <button class="btn btn--outline" type="button" data-modal-close>Cancel</button>
+          <button class="btn btn--primary" type="submit" id="folder-submit">Save folder</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/workspace.js' %}" defer></script>
+{% endblock %}
