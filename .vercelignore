@@ -1,0 +1,17 @@
+# Local-only artefacts that must never be uploaded to Vercel.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+db.sqlite3
+.env
+.env.*
+!.env.example
+.cloud-attachments/
+.freebuff/
+.vercel/
+node_modules/
+.pytest_cache/
+*.log
+audit-*.png
