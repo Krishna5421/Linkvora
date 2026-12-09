@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block site_header %}{% endblock %}
+{% block site_footer %}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/app.css' %}">{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+  <header class="admin-bar">
+    <a class="admin-bar__brand" href="{% url 'core:admin_dashboard' %}">
+      <span class="brand__mark" aria-hidden="true">
+        <img src="{% static 'img/linkvora-logo.webp' %}" width="38" height="35" alt="" decoding="async">
+      </span>
+      Linkvora <span class="badge badge--accent">Admin</span>
+    </a>
+
+    <nav class="admin-nav" aria-label="Administration">
+      <a class="{% if admin_section == 'overview' %}is-active{% endif %}" href="{% url 'core:admin_dashboard' %}">Overview</a>
+      <a class="{% if admin_section == 'users' %}is-active{% endif %}" href="{% url 'core:admin_users' %}">Users</a>
+      <a class="{% if admin_section == 'links' %}is-active{% endif %}" href="{% url 'core:admin_links' %}">Links</a>
+      <a class="{% if admin_section == 'reports' %}is-active{% endif %}" href="{% url 'core:admin_reports' %}">Reports</a>
+      <a class="{% if admin_section == 'domains' %}is-active{% endif %}" href="{% url 'core:admin_domains' %}">Domains</a>
+      <a class="{% if admin_section == 'api' %}is-active{% endif %}" href="{% url 'core:admin_api_usage' %}">API usage</a>
+      <a class="{% if admin_section == 'activity' %}is-active{% endif %}" href="{% url 'core:admin_activity' %}">Activity</a>
+      <a class="{% if admin_section == 'audit' %}is-active{% endif %}" href="{% url 'core:admin_audit' %}">Audit log</a>
+    </nav>
+
+    <div class="cluster" style="--gap:8px">
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+      <a class="btn btn--outline btn--sm" href="{% url 'links:dashboard' %}">Back to app</a>
+    </div>
+  </header>
+
+  <main class="container admin-main">
+    {% block admin %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/dashboard.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+  <article class="legal">
+    <h1>Privacy policy</h1>
+    <p class="legal__meta">Last updated: 6 December 2026 · This policy describes what Linkvora stores and why.</p>
+
+    <h2>What we collect</h2>
+    <ul>
+      <li><strong>Account data:</strong> your name, username, email address and a hashed password. Passwords are never stored in plain text.</li>
+      <li><strong>Link data:</strong> destination URLs you shorten, aliases, descriptions, folders, campaigns and link settings.</li>
+      <li><strong>Click data:</strong> timestamp, device class, operating system, browser family, referrer hostname and a salted, non-reversible visitor pseudonym.</li>
+      <li><strong>Guest data:</strong> a server-side session record so links you create without an account can be imported if you register in the same browser.</li>
+    </ul>
+
+    <h2>What we deliberately do not collect</h2>
+    <ul>
+      <li>No country, region or city information.</li>
+      <li>No raw IP addresses attached to click events.</li>
+      <li>No advertising identifiers, cross-site tracking pixels or third-party analytics SDKs.</li>
+      <li>No payment information — Linkvora has no billing system.</li>
+    </ul>
+
+    <h2>How unique visitors are estimated</h2>
+    <p>
+      We combine a server secret with a visitor's IP address and user agent to produce a salted
+      SHA-256 pseudonym, then discard the raw values. Counting distinct pseudonyms gives an estimate
+      of unique visitors. Because the same browser can produce the same pseudonym across links, this
+      is an approximation, not an identity.
+    </p>
+
+    <h2>Cookies and storage</h2>
+    <ul>
+      <li>A session cookie (<span class="mono">linkvora_session</span>) keeps you signed in and links your guest session.</li>
+      <li>A CSRF cookie protects forms and API requests.</li>
+      <li>Your theme choice and recent guest links are stored in your browser's local storage. You can clear them at any time.</li>
+    </ul>
+
+    <h2>Retention</h2>
+    <p>
+      Click events are retained for analytics purposes and may be pruned after the retention window
+      configured by the operator. Deleting a link deletes its click history. Deleting your account
+      deletes your links, QR codes, campaigns, folders, API keys and notifications.
+    </p>
+
+    <h2>Your control</h2>
+    <p>
+      You can edit or delete every link, export your analytics as CSV, revoke API keys, sign out
+      sessions and delete your account from <a href="/settings/security/">security settings</a>.
+    </p>
+
+    <h2>Contact</h2>
+    <p>Privacy questions: <a href="{% url 'core:contact' %}">contact page</a>.</p>
+  </article>
+</div>
+{% endblock %}

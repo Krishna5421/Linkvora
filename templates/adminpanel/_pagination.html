@@ -1,0 +1,19 @@
+{% if page.paginator.num_pages > 1 %}
+  <div class="pagination" style="margin-top:16px">
+    <span class="small muted">
+      Page {{ page.number }} of {{ page.paginator.num_pages }} · {{ page.paginator.count }} record{{ page.paginator.count|pluralize }}
+    </span>
+    <div class="pagination__buttons">
+      {% if page.has_previous %}
+        <a class="btn btn--outline btn--sm" href="?page={{ page.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if kind %}&kind={{ kind }}{% endif %}">Previous</a>
+      {% else %}
+        <button class="btn btn--outline btn--sm" type="button" disabled>Previous</button>
+      {% endif %}
+      {% if page.has_next %}
+        <a class="btn btn--outline btn--sm" href="?page={{ page.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if kind %}&kind={{ kind }}{% endif %}">Next</a>
+      {% else %}
+        <button class="btn btn--outline btn--sm" type="button" disabled>Next</button>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}

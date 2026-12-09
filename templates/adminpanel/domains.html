@@ -1,0 +1,29 @@
+{% extends "adminpanel/base.html" %}
+{% load humanize %}
+
+{% block admin %}
+<div class="admin-head">
+  <h1>Suspicious domains</h1>
+  <p>Destinations ranked by reports and moderation actions — review patterns before they spread.</p>
+</div>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th>Domain</th><th>Links</th><th>Reported</th><th>Disabled</th><th>Clicks</th><th></th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <td class="mono small">{{ row.domain }}</td>
+          <td class="num">{{ row.total|intcomma }}</td>
+          <td class="num">{% if row.flagged %}<span class="badge badge--error">{{ row.flagged }}</span>{% else %}0{% endif %}</td>
+          <td class="num">{{ row.disabled }}</td>
+          <td class="num">{{ row.clicks|default:0|intcomma }}</td>
+          <td><a class="btn btn--outline btn--sm" href="{% url 'core:admin_links' %}?q={{ row.domain|urlencode }}">Inspect</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="small muted">No domains recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

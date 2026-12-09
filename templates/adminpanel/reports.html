@@ -1,0 +1,83 @@
+{% extends "adminpanel/base.html" %}
+
+{% block admin %}
+<div class="admin-head">
+  <h1>Reported links</h1>
+  <p>Trust and safety queue. Resolving a report can disable the link immediately.</p>
+</div>
+
+<div class="chip-row" role="group" aria-label="Report status">
+  <a class="chip {% if status == 'open' %}is-active{% endif %}" href="?status=open">Open</a>
+  <a class="chip {% if status == 'new' %}is-active{% endif %}" href="?status=new">New</a>
+  <a class="chip {% if status == 'reviewing' %}is-active{% endif %}" href="?status=reviewing">Reviewing</a>
+  <a class="chip {% if status == 'resolved' %}is-active{% endif %}" href="?status=resolved">Resolved</a>
+  <a class="chip {% if status == 'dismissed' %}is-active{% endif %}" href="?status=dismissed">Dismissed</a>
+</div>
+
+<div class="stack" style="--gap:12px;margin-top:16px">
+  {% for report in page %}
+    <article class="chart-card">
+      <div class="chart-card__head">
+        <div style="min-width:0">
+          <div class="cluster">
+            <strong>/{{ report.link.alias }}/</strong>
+            <span class="badge badge--warning">{{ report.get_reason_display }}</span>
+            <span class="badge">{{ report.get_status_display }}</span>
+          </div>
+          <p class="small muted" style="margin:6px 0 0;word-break:break-all">{{ report.link.original_url }}</p>
+          <p class="tiny muted" style="margin:4px 0 0">
+            Reported {{ report.created_at|timesince }} ago
+            {% if report.reporter %}by @{{ report.reporter.username }}{% elif report.reporter_email %}by {{ report.reporter_email }}{% else %}anonymously{% endif %}
+            · Link owner: {% if report.link.owner %}@{{ report.link.owner.username }}{% else %}guest{% endif %}
+          </p>
+        </div>
+      </div>
+
+      {% if report.message %}<p class="small" style="margin:8px 0;padding:10px;border-left:2px solid var(--border-accent);background:var(--card-2)">{{ report.message }}</p>{% endif %}
+
+      {% if report.status == 'new' or report.status == 'reviewing' %}
+        <form method="post" action="{% url 'core:admin_report_action' report.pk %}" class="stack" style="--gap:10px;margin-top:10px">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <div class="form-row">
+            <div class="field">
+              <label class="label" for="note-{{ report.pk }}">Resolution note</label>
+              <input class="input" id="note-{{ report.pk }}" name="note" maxlength="300" placeholder="What did you decide, and why?">
+            </div>
+            <div class="field">
+              <label class="label" for="action-{{ report.pk }}">Action</label>
+              <select class="select" id="action-{{ report.pk }}" name="action">
+                <option value="resolved">Resolve</option>
+                <option value="reviewing">Mark reviewing</option>
+                <option value="dismissed">Dismiss</option>
+              </select>
+            </div>
+          </div>
+          <label class="checkbox">
+            <input type="checkbox" name="disable_link" value="1">
+            <span>Also disable /{{ report.link.alias }}/ immediately</span>
+          </label>
+          <div class="form-actions">
+            <button class="btn btn--primary btn--sm" type="submit">Save decision</button>
+            <a class="btn btn--ghost btn--sm" href="{% url 'core:admin_links' %}?q={{ report.link.alias }}">Inspect link</a>
+          </div>
+        </form>
+      {% else %}
+        <p class="small muted" style="margin-top:10px">
+          {{ report.get_status_display }}{% if report.reviewed_by %} by @{{ report.reviewed_by.username }}{% endif %}
+          {% if report.reviewed_at %} · {{ report.reviewed_at|date:"d M Y, H:i" }}{% endif %}
+          {% if report.resolution_note %} · “{{ report.resolution_note }}”{% endif %}
+        </p>
+      {% endif %}
+    </article>
+  {% empty %}
+    <div class="empty">
+      <div class="empty__icon"><i data-lucide="shield-check"></i></div>
+      <h3>Queue is clear</h3>
+      <p>No reports in this status.</p>
+    </div>
+  {% endfor %}
+</div>
+
+{% include "adminpanel/_pagination.html" %}
+{% endblock %}

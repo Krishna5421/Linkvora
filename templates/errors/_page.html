@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="status-page container">
+  <div>
+    <div class="status-code" aria-hidden="true">{{ status_code|default:"404" }}</div>
+    <h1>{{ heading|default:"Page not found" }}</h1>
+    <p>{{ description|default:"The page you're looking for doesn't exist, or the link may have been removed." }}</p>
+
+    <div class="status-actions">
+      <a class="btn btn--primary" href="{% url 'core:landing' %}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>
+        Back to home
+      </a>
+      {% if is_authed %}
+        <a class="btn btn--outline" href="{% url 'links:dashboard' %}">Open dashboard</a>
+      {% else %}
+        <a class="btn btn--outline" href="{% url 'core:tools' %}">Free tools</a>
+      {% endif %}
+      {% if status_code == 404 or status_code == 410 %}
+        <a class="btn btn--ghost" href="{% url 'core:report' %}">Report a link</a>
+      {% endif %}
+    </div>
+
+    {% if status_code == 429 %}
+      <p class="tiny muted" style="margin-top:24px">If you're using the API, check the <span class="mono">Retry-After</span> header and the published rate limits.</p>
+    {% elif status_code == 500 %}
+      <p class="tiny muted" style="margin-top:24px">The error has been logged. If it keeps happening, <a href="{% url 'core:contact' %}" style="color:var(--accent-2)">let us know</a>.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

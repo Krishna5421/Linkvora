@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+  <article class="legal">
+    <h1>Terms of service</h1>
+    <p class="legal__meta">Last updated: 6 December 2026</p>
+
+    <h2>Using Linkvora</h2>
+    <p>
+      You may shorten links and use the free tools without an account. You are responsible for the
+      destinations you create and for keeping your account credentials secure.
+    </p>
+
+    <h2>Acceptable use</h2>
+    <ul>
+      <li>No phishing, credential harvesting, malware distribution or deceptive redirects.</li>
+      <li>No spam, unsolicited bulk messaging or artificially inflated click activity.</li>
+      <li>No impersonation of people, brands or public institutions.</li>
+      <li>No attempts to bypass rate limits, access other users' data, or probe internal infrastructure.</li>
+    </ul>
+
+    <h2>Enforcement</h2>
+    <p>
+      Links can be disabled or removed following a report or a moderation review. We aim to be
+      transparent: a disabled link returns an explanatory page rather than a silent failure. Repeat
+      or severe violations can lead to account deactivation.
+    </p>
+
+    <h2>Availability</h2>
+    <p>
+      Linkvora is provided as-is. We work to keep redirects fast and reliable, but we cannot guarantee
+      uninterrupted service. Expiration dates and password protection are features, not outages: a
+      link that expires or is disabled is behaving as configured.
+    </p>
+
+    <h2>Your content</h2>
+    <p>
+      You keep ownership of the links, descriptions and bio pages you create. You grant us the
+      minimum licence needed to store and serve them, including storing click metadata for analytics.
+    </p>
+
+    <h2>No payments</h2>
+    <p>
+      Linkvora does not process payments, subscriptions or billing of any kind. There is no paid tier
+      and no payment gateway integration in this product.
+    </p>
+
+    <h2>Termination</h2>
+    <p>
+      You can delete your account at any time from security settings. We may suspend accounts that
+      violate these terms.
+    </p>
+
+    <h2>Contact</h2>
+    <p>Questions about these terms: <a href="{% url 'core:contact' %}">contact us</a>.</p>
+  </article>
+</div>
+{% endblock %}

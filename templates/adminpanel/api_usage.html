@@ -1,0 +1,65 @@
+{% extends "adminpanel/base.html" %}
+{% load humanize %}
+
+{% block admin %}
+<div class="admin-head">
+  <h1>API usage</h1>
+  <p>Key activity and webhook delivery health across the platform.</p>
+</div>
+
+<div class="kpi-grid" style="margin-bottom:18px">
+  <div class="kpi"><div class="kpi__top">Active keys</div><div class="kpi__value" data-count="{{ totals.keys }}">{{ totals.keys }}</div><div class="kpi__foot">Limit 10 per account</div></div>
+  <div class="kpi"><div class="kpi__top">Requests</div><div class="kpi__value" data-count="{{ totals.requests }}">{{ totals.requests|intcomma }}</div><div class="kpi__foot">Counted per key</div></div>
+  <div class="kpi"><div class="kpi__top">Active webhooks</div><div class="kpi__value" data-count="{{ totals.webhooks }}">{{ totals.webhooks }}</div><div class="kpi__foot">All users</div></div>
+  <div class="kpi"><div class="kpi__top">Failed deliveries</div><div class="kpi__value" data-count="{{ totals.failures }}">{{ totals.failures }}</div><div class="kpi__foot">Retryable</div></div>
+</div>
+
+<div class="dash-grid dash-grid--2">
+  <section class="chart-card">
+    <div class="chart-card__head"><div><h2>Top API keys</h2><p class="muted">By request count</p></div></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Key</th><th>User</th><th>Requests</th><th>Last used</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for key in keys %}
+            <tr>
+              <td><strong class="small">{{ key.name }}</strong><br><span class="mono tiny muted">{{ key.prefix }}…</span></td>
+              <td class="small">@{{ key.user.username }}</td>
+              <td class="num">{{ key.request_count|intcomma }}</td>
+              <td class="small muted">{% if key.last_used_at %}{{ key.last_used_at|timesince }} ago{% else %}Never{% endif %}</td>
+              <td>{% if key.is_active %}<span class="badge badge--active">Active</span>{% else %}<span class="badge badge--archived">Revoked</span>{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="small muted">No API keys created yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-card__head"><div><h2>Recent deliveries</h2><p class="muted">Webhook attempts</p></div></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Event</th><th>Endpoint</th><th>Status</th><th>Attempt</th><th>When</th></tr></thead>
+        <tbody>
+          {% for delivery in deliveries %}
+            <tr>
+              <td class="mono tiny">{{ delivery.event }}</td>
+              <td class="small truncate" style="max-width:200px" title="{{ delivery.webhook.url }}">{{ delivery.webhook.name }}</td>
+              <td>
+                {% if delivery.success %}<span class="badge badge--active">{{ delivery.status_code|default:"OK" }}</span>
+                {% else %}<span class="badge badge--error">{{ delivery.status_code|default:"Failed" }}</span>{% endif %}
+              </td>
+              <td class="num">{{ delivery.attempt }}</td>
+              <td class="small muted">{{ delivery.created_at|timesince }} ago</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="small muted">No webhook deliveries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

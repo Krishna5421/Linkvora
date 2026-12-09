@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+  <div class="legal">
+    <h1>Contact</h1>
+    <p class="legal__meta">Real people read these messages.</p>
+
+    <div class="grid grid--2" style="margin-top:24px">
+      <article class="card">
+        <span class="icon-chip"><i data-lucide="shield-alert"></i></span>
+        <h2 style="font-size:1.1rem;margin:14px 0 6px">Report abuse</h2>
+        <p class="small">Phishing, malware or impersonation on a short link.</p>
+        <a class="btn btn--outline btn--sm" href="{% url 'core:report' %}" style="margin-top:12px">Report a link</a>
+      </article>
+      <article class="card">
+        <span class="icon-chip"><i data-lucide="mail"></i></span>
+        <h2 style="font-size:1.1rem;margin:14px 0 6px">General enquiries</h2>
+        <p class="small">Product questions, partnerships, data requests.</p>
+        <a class="btn btn--outline btn--sm" href="mailto:hello@linkvora.app" style="margin-top:12px">hello@linkvora.app</a>
+      </article>
+      <article class="card">
+        <span class="icon-chip"><i data-lucide="lock"></i></span>
+        <h2 style="font-size:1.1rem;margin:14px 0 6px">Security</h2>
+        <p class="small">Responsible disclosure of a vulnerability.</p>
+        <a class="btn btn--outline btn--sm" href="mailto:security@linkvora.app" style="margin-top:12px">security@linkvora.app</a>
+      </article>
+      <article class="card">
+        <span class="icon-chip"><i data-lucide="code-2"></i></span>
+        <h2 style="font-size:1.1rem;margin:14px 0 6px">Developers</h2>
+        <p class="small">API behaviour, webhooks, integration help.</p>
+        <a class="btn btn--outline btn--sm" href="{% url 'developers:docs' %}" style="margin-top:12px">Read the docs</a>
+      </article>
+    </div>
+
+    <div class="alert alert--info" style="margin-top:24px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <div>Email addresses on this page are examples for this deployment. Configure your own support addresses before going live.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

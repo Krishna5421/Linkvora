@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+  <div class="legal">
+    <h1>Report a link</h1>
+    <p class="legal__meta">Help us keep Linkvora safe. Reports are reviewed by our trust and safety team.</p>
+
+    {% if success %}
+      <div class="alert alert--success" style="margin-bottom:20px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <div>{{ success }}</div>
+      </div>
+      <div class="cluster">
+        <a class="btn btn--primary" href="{% url 'core:landing' %}">Back to home</a>
+        <a class="btn btn--outline" href="{% url 'core:tools' %}">Use the tools</a>
+      </div>
+    {% else %}
+      {% if link %}
+        <div class="card" style="margin-bottom:20px">
+          <span class="label">Reporting link</span>
+          <p class="mono" style="margin-top:6px;color:var(--accent-2)">{{ link.public_url }}</p>
+          <p class="tiny muted" style="margin-top:6px;word-break:break-all">Destination: {{ link.original_url }}</p>
+        </div>
+      {% elif error %}
+        <div class="alert alert--error" style="margin-bottom:20px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+          <div>{{ error }}</div>
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'core:report' %}" class="card stack">
+        {% csrf_token %}
+        <div class="field">
+          <label class="label" for="report-alias">Short link alias or address</label>
+          <input class="input" id="report-alias" name="alias" value="{% if link %}{{ link.alias }}{% else %}{{ request.GET.alias|default:'' }}{% endif %}" placeholder="e.g. spring-launch" required>
+          <p class="hint">Only the alias is needed, for example <span class="mono">spring-launch</span>.</p>
+        </div>
+
+        <div class="field">
+          <label class="label" for="report-reason">Reason</label>
+          <select class="select" id="report-reason" name="reason" required>
+            <option value="">Choose a reason…</option>
+            {% for value, label in reasons %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="report-message">Details <span class="muted">(optional)</span></label>
+          <textarea class="textarea" id="report-message" name="message" maxlength="2000" placeholder="What happens when the link opens?"></textarea>
+        </div>
+
+        <div class="field">
+          <label class="label" for="report-email">Your email <span class="muted">(optional)</span></label>
+          <input class="input" id="report-email" name="email" type="email" placeholder="you@example.com" autocomplete="email">
+          <p class="hint">Only used if we need to follow up on this report.</p>
+        </div>
+
+
+        <div class="form-actions">
+          <button class="btn btn--primary" type="submit">Submit report</button>
+          <a class="btn btn--ghost" href="{% url 'core:contact' %}">Contact instead</a>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

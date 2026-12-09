@@ -1,0 +1,95 @@
+{% extends "adminpanel/base.html" %}
+{% load humanize %}
+
+{% block admin %}
+<div class="admin-head">
+  <h1>System overview</h1>
+  <p>Live platform health, moderation queue and recent activity.</p>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi__top">Users</div><div class="kpi__value" data-count="{{ totals.users }}">{{ totals.users|intcomma }}</div><div class="kpi__foot">+{{ totals.new_users }} this week</div></div>
+  <div class="kpi"><div class="kpi__top">Links</div><div class="kpi__value" data-count="{{ totals.links }}">{{ totals.links|intcomma }}</div><div class="kpi__foot">+{{ totals.links_week }} this week</div></div>
+  <div class="kpi"><div class="kpi__top">Clicks</div><div class="kpi__value" data-count="{{ totals.clicks }}">{{ totals.clicks|intcomma }}</div><div class="kpi__foot">{{ totals.clicks_week|intcomma }} this week</div></div>
+  <div class="kpi"><div class="kpi__top">Open reports</div><div class="kpi__value" data-count="{{ totals.reports }}">{{ totals.reports }}</div><div class="kpi__foot"><a href="{% url 'core:admin_reports' %}" style="color:var(--accent-2)">Review queue</a></div></div>
+  <div class="kpi"><div class="kpi__top">Disabled links</div><div class="kpi__value" data-count="{{ totals.disabled }}">{{ totals.disabled }}</div><div class="kpi__foot">Moderation actions</div></div>
+  <div class="kpi"><div class="kpi__top">Webhook failures</div><div class="kpi__value" data-count="{{ totals.webhook_failures }}">{{ totals.webhook_failures }}</div><div class="kpi__foot"><a href="{% url 'core:admin_api_usage' %}" style="color:var(--accent-2)">Delivery log</a></div></div>
+</div>
+
+<div class="dash-grid dash-grid--2" style="margin-top:18px">
+  <section class="chart-card">
+    <div class="chart-card__head"><div><h2>Moderation queue</h2><p class="muted">Latest reported links</p></div><a class="btn btn--ghost btn--sm" href="{% url 'core:admin_reports' %}">All reports</a></div>
+    {% if recent_reports %}
+      <div class="stack" style="--gap:10px">
+        {% for report in recent_reports %}
+          <a class="cluster" href="{% url 'core:admin_links' %}?q={{ report.link.alias }}" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)">
+            <span class="stack" style="--gap:2px">
+              <span class="small strong">{{ report.get_reason_display }}</span>
+              <span class="tiny muted">/{{ report.link.alias }}/ · {{ report.created_at|timesince }} ago</span>
+            </span>
+            <span class="badge {% if report.status == 'resolved' %}badge--active{% elif report.status == 'dismissed' %}badge--archived{% else %}badge--warning{% endif %}">{{ report.get_status_display }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="small muted">No open reports — the queue is clear.</p>
+    {% endif %}
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-card__head"><div><h2>Newest links</h2></div><a class="btn btn--ghost btn--sm" href="{% url 'core:admin_links' %}">All links</a></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Alias</th><th>Owner</th><th>Status</th><th>Created</th></tr></thead>
+        <tbody>
+          {% for link in recent_links %}
+            <tr>
+              <td class="mono small">/{{ link.alias }}/</td>
+              <td class="small">{% if link.owner %}@{{ link.owner.username }}{% else %}Guest{% endif %}</td>
+              <td><span class="badge {% if link.status == 'active' %}badge--active{% elif link.status == 'disabled' %}badge--error{% else %}badge--archived{% endif %}">{{ link.get_status_display }}</span></td>
+              <td class="small muted">{{ link.created_at|date:"d M, H:i" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="small muted">No links yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="dash-grid dash-grid--2" style="margin-top:18px">
+  <section class="chart-card">
+    <div class="chart-card__head"><div><h2>Top domains</h2><p class="muted">Destinations by link count</p></div><a class="btn btn--ghost btn--sm" href="{% url 'core:admin_domains' %}">Suspicious domains</a></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Domain</th><th>Links</th></tr></thead>
+        <tbody>
+          {% for row in top_domains %}
+            <tr><td class="small">{{ row.domain }}</td><td class="num">{{ row.total }}</td></tr>
+          {% empty %}
+            <tr><td colspan="2" class="small muted">No domain data.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-card__head"><div><h2>Audit trail</h2></div><a class="btn btn--ghost btn--sm" href="{% url 'core:admin_audit' %}">Full log</a></div>
+    <div class="stack" style="--gap:8px">
+      {% for entry in audit_entries %}
+        <div class="cluster" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)">
+          <span class="stack" style="--gap:2px;min-width:0">
+            <span class="small mono">{{ entry.action }}</span>
+            <span class="tiny muted truncate">{% if entry.actor %}@{{ entry.actor.username }}{% else %}system{% endif %} · {{ entry.detail|truncatechars:48 }}</span>
+          </span>
+          <span class="tiny muted" style="white-space:nowrap">{{ entry.created_at|timesince }} ago</span>
+        </div>
+      {% empty %}
+        <p class="small muted">No audit entries yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}
