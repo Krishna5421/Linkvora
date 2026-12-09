@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block robots %}<meta name="robots" content="index, follow">{% endblock %}
+
+{% block site_header %}
+<div style="position:absolute;top:20px;left:0;right:0;display:flex;justify-content:center;z-index:5">
+  <a class="brand" href="{% url 'core:landing' %}" style="color:#fff;font-size:0.82rem;opacity:.75">
+    <span class="brand__mark" style="width:24px;height:24px">
+      <img src="{% static 'img/linkvora-logo.webp' %}" width="24" height="22" alt="" decoding="async">
+    </span>
+    Linkvora<span class="brand__dot">.</span>
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="bio-wrap bio-button-{{ bio_page.button_style }}">
+  <div class="bio-avatar" aria-hidden="true">{{ bio_page.owner.initials }}</div>
+  <h1 class="bio-title">{{ bio_page.title|default:bio_page.owner.display_name }}</h1>
+  <p class="bio-handle">@{{ bio_page.owner.username }}</p>
+
+  {% if bio_page.bio %}<p class="bio-text">{{ bio_page.bio }}</p>{% endif %}
+
+  <div class="bio-links">
+    {% for link in links %}
+      <a class="bio-link" href="{% url 'biopages:click' link.pk %}" rel="noopener nofollow">
+        <span>{{ link.label }}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M7 17 17 7M9 7h8v8"/>
+        </svg>
+      </a>
+    {% empty %}
+      <div class="bio-empty">This page doesn't have any links yet.</div>
+    {% endfor %}
+  </div>
+
+  {% if bio_page.show_branding %}
+    <div class="bio-branding">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><path d="M14 3 6.5 13.4h3.9L10 21l7.5-10.4h-3.9L14 3Z" fill="currentColor"/></svg>
+      Made with <a href="{% url 'core:landing' %}">Linkvora</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block site_footer %}{% endblock %}

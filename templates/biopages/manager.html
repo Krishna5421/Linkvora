@@ -1,0 +1,140 @@
+{% extends "dashboard/base.html" %}
+{% load static humanize %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Bio page</span></div>
+    <h1>Link-in-bio</h1>
+    <p>One public page for every link you want to share.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--outline btn--sm" href="{{ public_url }}" target="_blank" rel="noopener"><i data-lucide="external-link"></i> Open page</a>
+    <button class="btn btn--outline btn--sm" type="button" data-copy="{{ public_url }}"><i data-lucide="copy"></i> Copy URL</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div id="bio-page" data-public-url="{{ public_url }}">
+  <div class="bio-layout">
+    <div class="stack" style="--gap:16px">
+      <section class="chart-card">
+        <div class="chart-card__head">
+          <div><h2>Profile</h2><p class="muted">Shown at the top of your page</p></div>
+          <span class="badge {% if page_obj.is_published %}badge--active{% else %}badge--archived{% endif %} badge--dot">
+            {% if page_obj.is_published %}Published{% else %}Unpublished{% endif %}
+          </span>
+        </div>
+
+        <form id="bio-page-form" class="stack" style="--gap:14px" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label class="label" for="bio-title">Display name</label>
+              <input class="input" id="bio-title" type="text" maxlength="80" value="{{ page_obj.title }}">
+            </div>
+            <div class="field">
+              <label class="label" for="bio-theme">Theme</label>
+              <select class="select" id="bio-theme">
+                {% for value, label in themes %}
+                  <option value="{{ value }}" {% if page_obj.theme == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="bio-bio">Bio</label>
+            <textarea class="textarea" id="bio-bio" rows="3" maxlength="280">{{ page_obj.bio }}</textarea>
+            <p class="hint">280 characters maximum.</p>
+          </div>
+
+          <div class="field">
+            <label class="label" for="bio-button-style">Button style</label>
+            <select class="select" id="bio-button-style">
+              {% for value, label in button_styles %}
+                <option value="{{ value }}" {% if page_obj.button_style == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <label class="checkbox">
+            <input type="checkbox" id="bio-published" {% if page_obj.is_published %}checked{% endif %}>
+            <span>Publish this page publicly</span>
+          </label>
+          <label class="checkbox">
+            <input type="checkbox" id="bio-branding" {% if page_obj.show_branding %}checked{% endif %}>
+            <span>Show “Made with Linkvora” footer</span>
+          </label>
+
+          <div class="form-actions">
+            <button class="btn btn--primary" type="submit" id="bio-save">Save profile</button>
+            <span class="small muted">{{ total_clicks|intcomma }} bio link clicks all time</span>
+          </div>
+        </form>
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-card__head">
+          <div><h2>Links</h2><p class="muted">Reorder with the arrows — the public page updates instantly</p></div>
+          <span class="badge">{{ links|length }}</span>
+        </div>
+
+        <form id="bio-link-form" class="stack" style="--gap:12px;margin-bottom:16px" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label class="label" for="bio-link-label">Label</label>
+              <input class="input" id="bio-link-label" type="text" maxlength="80" placeholder="My portfolio">
+            </div>
+            <div class="field">
+              <label class="label" for="bio-link-url">URL</label>
+              <input class="input" id="bio-link-url" type="text" inputmode="url" placeholder="https://example.com">
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn--primary btn--sm" type="submit" id="bio-link-submit">Add link</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="bio-link-cancel" hidden>Cancel edit</button>
+          </div>
+        </form>
+
+        <div id="bio-links">
+          {% for link in links %}
+            <div class="bio-link-row" data-id="{{ link.pk }}" data-label="{{ link.label }}" data-url="{{ link.url }}" data-active="{{ link.is_active|yesno:'1,0' }}">
+              <div class="bio-link-row__main">
+                <strong>{{ link.label }}</strong>
+                <span class="tiny muted truncate">{{ link.url }}</span>
+              </div>
+              <span class="badge">{{ link.clicks }} clicks</span>
+              {% if not link.is_active %}<span class="badge badge--archived">Hidden</span>{% endif %}
+              <div class="row-actions">
+                <button class="icon-btn" type="button" data-bio-move="up" aria-label="Move up"><i data-lucide="chevron-up"></i></button>
+                <button class="icon-btn" type="button" data-bio-move="down" aria-label="Move down"><i data-lucide="chevron-down"></i></button>
+                <button class="icon-btn" type="button" data-bio-edit aria-label="Edit link"><i data-lucide="pencil"></i></button>
+                <button class="icon-btn" type="button" data-bio-toggle aria-label="Show or hide link"><i data-lucide="eye"></i></button>
+                <button class="icon-btn" type="button" data-bio-delete aria-label="Delete link"><i data-lucide="trash-2"></i></button>
+              </div>
+            </div>
+          {% empty %}
+            <p class="small muted" id="bio-empty">No links yet — add your first one above.</p>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <aside class="bio-preview">
+      <div class="bio-preview__head">
+        <span class="tiny muted">Live preview</span>
+        <button class="icon-btn" type="button" id="bio-refresh" aria-label="Refresh preview"><i data-lucide="refresh-cw"></i></button>
+      </div>
+      <div class="bio-phone">
+        <iframe id="bio-preview" src="{{ public_url }}" title="Preview of your bio page" loading="lazy"></iframe>
+      </div>
+      <p class="tiny muted center" style="margin-top:10px">@{{ user.username }}</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/bio.js' %}" defer></script>
+{% endblock %}
