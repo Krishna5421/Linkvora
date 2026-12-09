@@ -1,0 +1,111 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>UTM builder</span></div>
+    <h1>UTM builder</h1>
+    <p>Build consistent campaign URLs, then shorten them in one step.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--outline btn--sm" href="{% url 'campaigns:index' %}"><i data-lucide="megaphone"></i> Campaigns</a>
+    <a class="btn btn--primary btn--sm" href="{% url 'links:create' %}"><i data-lucide="plus"></i> Create link</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div class="dash-grid dash-grid--equal" style="align-items:start">
+  <section class="chart-card">
+    <div class="chart-card__head">
+      <div><h2>Campaign parameters</h2><p class="muted">Existing query parameters are preserved.</p></div>
+    </div>
+
+    <form class="stack" id="utm-form" style="--gap:12px" novalidate>
+      <div class="field">
+        <label class="label" for="utm-url">Destination URL *</label>
+        <input class="input" id="utm-url" type="text" inputmode="url" placeholder="https://example.com/spring-launch" required>
+        <p class="hint">Your existing parameters (like <code>?ref=instagram</code>) stay intact.</p>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="label" for="utm-source">Campaign source *</label>
+          <input class="input" id="utm-source" type="text" placeholder="newsletter" data-utm="utm_source">
+        </div>
+        <div class="field">
+          <label class="label" for="utm-medium">Campaign medium *</label>
+          <input class="input" id="utm-medium" type="text" placeholder="email" data-utm="utm_medium">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="utm-name">Campaign name *</label>
+        <input class="input" id="utm-name" type="text" placeholder="spring_launch" data-utm="utm_campaign">
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="label" for="utm-term">Campaign term <span class="muted">(optional)</span></label>
+          <input class="input" id="utm-term" type="text" placeholder="running shoes" data-utm="utm_term">
+        </div>
+        <div class="field">
+          <label class="label" for="utm-content">Campaign content <span class="muted">(optional)</span></label>
+          <input class="input" id="utm-content" type="text" placeholder="hero_button" data-utm="utm_content">
+        </div>
+      </div>
+
+      <div class="utm-preview" id="utm-preview" aria-live="polite">Fill in the destination and required campaign fields.</div>
+      <p class="error-text" id="utm-error" role="alert" hidden><span></span></p>
+
+      <div class="form-actions">
+        <button class="btn btn--outline" type="button" id="utm-copy">Copy UTM URL</button>
+        <button class="btn btn--primary" type="button" id="utm-shorten">Shorten this URL</button>
+        <button class="btn btn--ghost" type="button" id="utm-reset">Reset</button>
+      </div>
+    </form>
+
+    <div class="result-box" id="utm-short-result" hidden>
+      <span class="label">Shortened campaign link</span>
+      <div class="result-url" style="margin-top:6px">
+        <a id="utm-short-url" href="#" target="_blank" rel="noopener"></a>
+        <button class="btn btn--sm btn--outline" type="button" id="utm-short-copy">Copy</button>
+      </div>
+      <div class="cluster" style="margin-top:10px">
+        <a class="btn btn--ghost btn--sm" id="utm-short-analytics" href="{% url 'analytics:overview' %}">View analytics</a>
+        <a class="btn btn--ghost btn--sm" id="utm-short-detail" href="{% url 'links:list' %}">Open in links</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-card__head">
+      <div><h2>Live preview</h2><p class="muted">Exactly what will be shared</p></div>
+    </div>
+    <div class="utm-preview utm-preview--large" id="utm-preview-display" aria-live="polite">
+      Your campaign URL appears here as you type.
+    </div>
+
+    <div class="stack" style="--gap:10px;margin-top:16px">
+      <div class="info-list">
+        <div class="info-row"><dt>Source</dt><dd id="preview-source">—</dd></div>
+        <div class="info-row"><dt>Medium</dt><dd id="preview-medium">—</dd></div>
+        <div class="info-row"><dt>Campaign</dt><dd id="preview-campaign">—</dd></div>
+        <div class="info-row"><dt>Term</dt><dd id="preview-term">—</dd></div>
+        <div class="info-row"><dt>Content</dt><dd id="preview-content">—</dd></div>
+      </div>
+      <p class="tiny muted">Values are URL-encoded automatically. Spaces become <code>%20</code>, not plus signs.</p>
+    </div>
+
+    <div class="alert alert--info" style="margin-top:16px">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <span>Referrers are recorded from the HTTP referrer header, so UTM parameters help you distinguish <em>which</em> campaign sent a click.</span>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/utm.js' %}" defer></script>
+{% endblock %}
