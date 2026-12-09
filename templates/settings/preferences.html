@@ -1,0 +1,138 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Settings</span><span>/</span><span>Preferences</span></div>
+    <h1>Preferences</h1>
+    <p>Theme, motion and notification choices — stored with your account.</p>
+  </div>
+</div>
+{% include "settings/_tabs.html" with active="preferences" %}
+{% endblock %}
+
+{% block page %}
+<form method="post" class="settings-layout settings-layout--content" id="preferences-form">
+  {% csrf_token %}
+
+  <div class="stack" style="--gap:16px">
+    <section class="settings-card">
+      <div class="settings-card__head">
+        <h2>Appearance</h2>
+        <p class="muted">How Linkvora looks and moves for your account.</p>
+      </div>
+      <div class="settings-card__body">
+        <div class="field">
+          <span class="label">Theme</span>
+          <div class="theme-cards" role="radiogroup" aria-label="Theme">
+            {% for value, label in form.theme_preference.field.choices %}
+              <label class="theme-card theme-card--{{ value }} {% if form.theme_preference.value == value %}is-active{% endif %}">
+                <input type="radio" name="theme_preference" value="{{ value }}"
+                       {% if form.theme_preference.value == value %}checked{% endif %}>
+                <span class="theme-card__preview" aria-hidden="true"><i></i><span></span></span>
+                <span class="theme-card__name">{{ label }}</span>
+                <span class="theme-card__desc">
+                  {% if value == 'dark' %}Deep navy, violet accents
+                  {% elif value == 'light' %}Soft white, crisp contrast
+                  {% else %}Follow your operating system{% endif %}
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+          <p class="hint" style="margin-top:10px">Switching plays the lightning transition. The choice is also remembered in this browser for instant page loads.</p>
+          {% for error in form.theme_preference.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <strong>Interface animations</strong>
+            <span>Reveals, counters, chart animation and the lightning transition.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" name="animations_enabled" id="animations-enabled" {% if form.animations_enabled.value %}checked{% endif %}>
+            <span class="switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-card">
+      <div class="settings-card__head">
+        <h2>Notifications</h2>
+        <p class="muted">In-app notifications always stay available in the bell menu.</p>
+      </div>
+      <div class="settings-card__body">
+        <div class="toggle-row">
+          <div><strong>In-app notifications</strong><span>First clicks, expirations, keys and webhook failures.</span></div>
+          <label class="switch">
+            <input type="checkbox" name="inapp_enabled" {% if form.inapp_enabled.value %}checked{% endif %}>
+            <span class="switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div><strong>Click alerts</strong><span>Notify me when a link receives its first click.</span></div>
+          <label class="switch">
+            <input type="checkbox" name="click_alerts" {% if form.click_alerts.value %}checked{% endif %}>
+            <span class="switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div><strong>Expiration alerts</strong><span>Warn me before a link stops redirecting.</span></div>
+          <label class="switch">
+            <input type="checkbox" name="expiry_alerts" {% if form.expiry_alerts.value %}checked{% endif %}>
+            <span class="switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div><strong>Campaign activity</strong><span>Updates about campaigns you create.</span></div>
+          <label class="switch">
+            <input type="checkbox" name="campaign_alerts" {% if form.campaign_alerts.value %}checked{% endif %}>
+            <span class="switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <strong>Email notifications</strong>
+            <span>
+              {% if email_configured %}Sent to {{ user.email }}.{% else %}Email delivery isn't configured on this deployment, so this stays off until it is.{% endif %}
+            </span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" name="email_notifications" {% if form.email_notifications.value %}checked{% endif %} {% if not email_configured %}disabled{% endif %}>
+            <span class="switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    {% if form.non_field_errors %}<div class="form-error" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit">Save preferences</button>
+      <span class="tiny muted">Your browser remembers the theme for instant loading.</span>
+    </div>
+  </div>
+
+  <aside class="stack" style="--gap:16px">
+    <div class="card">
+      <span class="eyebrow">Accessibility</span>
+      <p class="small muted" style="margin-top:10px">
+        Linkvora respects <code>prefers-reduced-motion</code>. When your system asks for less motion,
+        transitions become instant regardless of this setting.
+      </p>
+    </div>
+    <div class="card">
+      <span class="eyebrow">Data</span>
+      <p class="small muted" style="margin-top:10px">
+        Analytics never store raw IP addresses or geographic data. See the
+        <a href="{% url 'core:privacy' %}">privacy policy</a> for details.
+      </p>
+    </div>
+  </aside>
+</form>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/settings.js' %}" defer></script>
+{% endblock %}

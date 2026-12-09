@@ -1,0 +1,165 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Settings</span><span>/</span><span>Security</span></div>
+    <h1>Security</h1>
+    <p>Password, sessions and account deletion.</p>
+  </div>
+</div>
+{% include "settings/_tabs.html" with active="security" %}
+{% endblock %}
+
+{% block page %}
+<div class="settings-layout settings-layout--content">
+  <div class="stack" style="--gap:16px">
+    <section class="settings-card">
+      <div class="settings-card__head">
+        <div class="settings-card__title-row">
+          <div>
+            <h2>Email verification</h2>
+            <p class="muted">Used for password recovery and security alerts.</p>
+          </div>
+          {% if user.email_verified %}
+            <span class="badge badge--active badge--dot">Verified</span>
+          {% else %}
+            <span class="badge badge--warning badge--dot">Unverified</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="settings-card__body">
+        <p class="small" style="margin:0">{{ user.email }}</p>
+        {% if not user.email_verified %}
+          <form method="post" action="{% url 'accounts:resend_verification' %}">
+            {% csrf_token %}
+            <button class="btn btn--outline btn--sm" type="submit">Resend verification email</button>
+          </form>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="settings-card">
+      <div class="settings-card__head">
+        <h2>Change password</h2>
+        <p class="muted">You'll stay signed in on this device.</p>
+      </div>
+      <form method="post" action="{% url 'accounts:change_password' %}" novalidate>
+        {% csrf_token %}
+        <div class="settings-card__body">
+          <div class="field">
+            <label class="label" for="{{ password_form.old_password.id_for_label }}">Current password</label>
+            {{ password_form.old_password }}
+            {% for error in password_form.old_password.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label class="label" for="{{ password_form.new_password1.id_for_label }}">New password</label>
+              {{ password_form.new_password1 }}
+              {% for error in password_form.new_password1.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="field">
+              <label class="label" for="{{ password_form.new_password2.id_for_label }}">Confirm new password</label>
+              {{ password_form.new_password2 }}
+              {% for error in password_form.new_password2.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+            </div>
+          </div>
+          <p class="hint">At least 8 characters, not entirely numeric, and not a common password.</p>
+          <div class="form-actions">
+            <button class="btn btn--primary" type="submit">Update password</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="settings-card">
+      <div class="settings-card__head">
+        <h2>Active sessions</h2>
+        <p class="muted">Where your account is signed in.</p>
+      </div>
+      <div class="settings-card__body">
+        {% if sessions %}
+          <div class="session-list">
+            {% for session in sessions %}
+              <div class="session-row">
+                <span class="session-row__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                </span>
+                <div class="session-row__meta">
+                  <strong>{{ session.agent|default:"Unknown device"|truncatechars:58 }}</strong>
+                  <span>{{ session.ip }} &middot; expires {{ session.expire_date|date:"d M Y, H:i" }}</span>
+                </div>
+                {% if session.current %}
+                  <span class="badge badge--accent">This device</span>
+                {% else %}
+                  <form method="post" action="{% url 'accounts:terminate_session' session.key %}">
+                    {% csrf_token %}
+                    <button class="btn btn--outline btn--sm" type="submit">Sign out</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small muted" style="margin:0">No other active sessions.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack" style="--gap:16px">
+    <div class="card">
+      <span class="eyebrow">Security tips</span>
+      <ul class="status-list" style="margin-top:12px">
+        <li class="status-item"><span class="dot"></span> Use a unique password for Linkvora.</li>
+        <li class="status-item"><span class="dot"></span> API keys are hashed — revoke any you don't recognise.</li>
+        <li class="status-item"><span class="dot"></span> Sign out sessions you don't use.</li>
+      </ul>
+    </div>
+
+    <section class="settings-card danger-zone">
+      <div class="settings-card__head">
+        <h2>Delete account</h2>
+        <p class="muted">Permanent and immediate.</p>
+      </div>
+      <div class="settings-card__body">
+        <p class="small muted" style="margin:0">Deleting your account removes your links, QR codes, analytics, API keys and bio page. This cannot be undone.</p>
+        <button class="btn btn--danger btn--block btn--sm" type="button" data-modal-open="#delete-account-modal">
+          Delete my account
+        </button>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<div class="modal" id="delete-account-modal" role="dialog" aria-modal="true" aria-labelledby="delete-account-title" aria-hidden="true">
+  <div class="modal__backdrop" data-modal-close></div>
+  <div class="modal__panel" style="max-width:480px">
+    <div class="modal__head">
+      <div><h3 id="delete-account-title">Delete your account?</h3><p class="small muted" style="margin-top:6px">All links and analytics are erased permanently.</p></div>
+      <button class="modal__close" type="button" data-modal-close aria-label="Close">✕</button>
+    </div>
+
+    <form method="post" action="{% url 'accounts:delete_account' %}" class="stack" style="--gap:14px" id="delete-account-form">
+      {% csrf_token %}
+      <div class="field">
+        <label class="label" for="{{ delete_form.password.id_for_label }}">Confirm your password</label>
+        {{ delete_form.password }}
+      </div>
+      <label class="checkbox">
+        {{ delete_form.confirm }}
+        <span>I understand my links and analytics will be permanently deleted.</span>
+      </label>
+      <div class="modal__footer">
+        <button class="btn btn--outline" type="button" data-modal-close>Cancel</button>
+        <button class="btn btn--danger" type="submit">Permanently delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/settings.js' %}" defer></script>
+{% endblock %}

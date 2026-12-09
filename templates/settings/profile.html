@@ -1,0 +1,84 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Settings</span><span>/</span><span>Profile</span></div>
+    <h1>Profile</h1>
+    <p>How you appear across Linkvora and on your public bio page.</p>
+  </div>
+</div>
+{% include "settings/_tabs.html" with active="profile" %}
+{% endblock %}
+
+{% block page %}
+<div class="settings-layout">
+  <aside class="chart-card profile-card">
+    <span class="avatar avatar--lg">{{ user.initials }}</span>
+    <h2 style="font-size:1.1rem;margin:12px 0 2px">{{ user.display_name }}</h2>
+    <p class="small muted">@{{ user.username }}</p>
+    <div class="cluster" style="justify-content:center;margin-top:10px">
+      {% if user.email_verified %}
+        <span class="badge badge--active badge--dot">Email verified</span>
+      {% else %}
+        <span class="badge badge--warning badge--dot">Email unverified</span>
+      {% endif %}
+      {% if user.is_staff %}<span class="badge badge--accent">Staff</span>{% endif %}
+    </div>
+    <dl class="info-list" style="margin-top:18px">
+      <div class="info-row"><dt>Joined</dt><dd>{{ user.date_joined|date:"d M Y" }}</dd></div>
+      <div class="info-row"><dt>Last seen</dt><dd>{% if user.last_seen_at %}{{ user.last_seen_at|timesince }} ago{% else %}—{% endif %}</dd></div>
+      <div class="info-row"><dt>Bio page</dt><dd><a href="{% url 'biopages:public' user.username %}" target="_blank" rel="noopener">@{{ user.username }}</a></dd></div>
+    </dl>
+  </aside>
+
+  <section class="chart-card">
+    <div class="chart-card__head">
+      <div><h2>Account details</h2><p class="muted">Changes are saved to your account immediately.</p></div>
+    </div>
+
+    <form method="post" class="stack" style="--gap:14px" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="form-error" role="alert">{{ form.non_field_errors.0 }}</div>
+      {% endif %}
+
+      <div class="form-row">
+        <div class="field">
+          <label class="label" for="{{ form.full_name.id_for_label }}">Full name</label>
+          {{ form.full_name }}
+          {% for error in form.full_name.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="field">
+          <label class="label" for="{{ form.username.id_for_label }}">Username</label>
+          {{ form.username }}
+          {% for error in form.username.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+          <p class="hint">Your bio page lives at /@username/.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="{{ form.email.id_for_label }}">Email</label>
+        {{ form.email }}
+        {% for error in form.email.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        {% if not user.email_verified %}
+          <p class="hint">Changing your email sends a new verification link when email delivery is configured.</p>
+        {% endif %}
+      </div>
+
+      <div class="field">
+        <label class="label" for="{{ form.bio.id_for_label }}">Short bio</label>
+        {{ form.bio }}
+        {% for error in form.bio.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        <p class="hint">Shown on your link-in-bio page. 280 characters.</p>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">Save profile</button>
+        <a class="btn btn--ghost" href="{% url 'biopages:manager' %}">Customise bio page</a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+<nav class="settings-tabs" aria-label="Settings sections">
+  <a class="settings-tab {% if active == 'profile' %}is-active{% endif %}" href="{% url 'accounts:profile' %}">
+    <i data-lucide="user"></i> Profile
+  </a>
+  <a class="settings-tab {% if active == 'preferences' %}is-active{% endif %}" href="{% url 'accounts:preferences' %}">
+    <i data-lucide="sliders-horizontal"></i> Preferences
+  </a>
+  <a class="settings-tab {% if active == 'security' %}is-active{% endif %}" href="{% url 'accounts:security' %}">
+    <i data-lucide="shield-check"></i> Security
+  </a>
+</nav>
