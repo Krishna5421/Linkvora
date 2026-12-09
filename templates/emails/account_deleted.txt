@@ -1,0 +1,11 @@
+Hi {{ display_name }},
+
+The Linkvora account @{{ username }} and its data — links, analytics, QR codes,
+folders, campaigns and bio page — were permanently removed on {{ deleted_at }}.
+
+This action cannot be undone. If you did not request it, contact us immediately
+so we can investigate: {{ support_url }}
+
+Thank you for having used Linkvora.
+
+— Linkvora

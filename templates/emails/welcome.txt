@@ -1,0 +1,12 @@
+Hi {{ display_name }},
+
+Welcome to Linkvora. Your account is ready.
+
+You can create tracked links, build QR codes, organise campaigns and publish a
+link-in-bio page at /@{{ username }}.
+
+Open your dashboard: {{ links_url }}
+
+You can sign in with your username or your email address.
+
+— Linkvora

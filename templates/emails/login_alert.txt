@@ -1,0 +1,17 @@
+Hi {{ display_name }},
+
+We noticed a sign-in to your Linkvora account from a location we have not seen
+before.
+
+Time: {{ signed_in_at }}
+{% if ip %}IP address: {{ ip }}{% endif %}
+{% if device %}Device: {{ device }}{% endif %}
+
+If this was you, you can ignore this message. If it was not, change your
+password and sign out the other session right away:
+
+{{ security_url }}
+
+Linkvora never asks for your password by email.
+
+— Linkvora

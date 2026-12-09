@@ -1,0 +1,12 @@
+Hi {{ display_name }},
+
+{{ title }}
+
+{{ body }}
+{% if action_url %}
+{{ action_url }}
+{% endif %}
+You are receiving this because account notifications are enabled in your
+Linkvora preferences. Manage them at {{ site_url }}/settings/preferences/
+
+— Linkvora

@@ -1,0 +1,13 @@
+New abuse report for /{{ alias }}/
+
+Short link: {{ short_url }}
+Destination: {{ destination }}
+Reason: {{ reason_label }}
+Reported: {{ reported_at }}
+{% if reporter_email %}Reporter: {{ reporter_email }}{% endif %}
+
+{% if report_message %}Message:
+{{ report_message }}
+{% endif %}
+
+Review in the admin panel: {{ admin_url }}

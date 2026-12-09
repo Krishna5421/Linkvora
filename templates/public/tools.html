@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'css/landing.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="tools-hero">
+    <span class="eyebrow">Free tools</span>
+    <h1 style="margin:14px 0 12px">Everything a link needs, free</h1>
+    <p class="muted" style="max-width:60ch">
+      Shorten, generate scannable QR codes and build clean UTM campaign URLs. No account required —
+      your work stays in this browser until you choose to save it.
+    </p>
+  </div>
+
+  <div class="tool-switch" role="tablist" aria-label="Link tools">
+    <button type="button" role="tab" id="tab-shorten" aria-selected="true" aria-controls="panel-shorten" class="is-active" data-tab="shorten">
+      <i data-lucide="link"></i> Shorten
+    </button>
+    <button type="button" role="tab" id="tab-qr" aria-selected="false" aria-controls="panel-qr" data-tab="qr">
+      <i data-lucide="qr-code"></i> QR generator
+    </button>
+    <button type="button" role="tab" id="tab-utm" aria-selected="false" aria-controls="panel-utm" data-tab="utm">
+      <i data-lucide="wand-2"></i> UTM builder
+    </button>
+  </div>
+
+  <div class="tool-grid">
+    <div>
+      <!-- Shorten -->
+      <section class="tool-card" id="panel-shorten" role="tabpanel" aria-labelledby="tab-shorten" data-panel="shorten">
+        <h2>Shorten a URL</h2>
+        <p>Only HTTP and HTTPS links are accepted. Custom aliases are checked live.</p>
+
+        <form class="stack" id="tool-shorten-form" novalidate style="--gap:12px">
+          <div class="field">
+            <label class="label" for="tool-url">Destination URL</label>
+            <input class="input" id="tool-url" type="text" inputmode="url" autocomplete="off"
+                   placeholder="https://example.com/a/very/long/path?utm_source=newsletter" required>
+          </div>
+          <div class="field">
+            <label class="label" for="tool-alias">Custom alias <span class="muted">(optional)</span></label>
+            <div class="input-group">
+              <span class="alias-row__prefix" id="tool-alias-prefix">/</span>
+              <input class="input" id="tool-alias" type="text" maxlength="40" autocomplete="off" placeholder="spring-launch">
+            </div>
+            <p class="hint" id="tool-alias-hint">Letters, numbers, hyphens and underscores.</p>
+          </div>
+          <p class="error-text" id="tool-shorten-error" role="alert" hidden><span></span></p>
+          <div class="form-actions">
+            <button class="btn btn--primary" type="submit" id="tool-shorten-submit">Create short link</button>
+            <a class="btn btn--ghost" href="{% url 'accounts:register' %}">Save links with an account</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- QR -->
+      <section class="tool-card" id="panel-qr" role="tabpanel" aria-labelledby="tab-qr" data-panel="qr" hidden>
+        <h2>QR code generator</h2>
+        <p>Design a code, preview it live, then download a high-resolution PNG or a vector SVG.</p>
+
+        <form class="stack" id="tool-qr-form" novalidate style="--gap:14px">
+          <div class="field">
+            <label class="label" for="qr-url">Destination URL</label>
+            <input class="input" id="qr-url" type="text" inputmode="url" placeholder="https://example.com" required>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label class="label" for="qr-name">Name <span class="muted">(optional)</span></label>
+              <input class="input" id="qr-name" type="text" maxlength="120" placeholder="Launch poster">
+            </div>
+            <div class="field">
+              <label class="label" for="qr-ecc">Error correction</label>
+              <select class="select" id="qr-ecc">
+                <option value="M" selected>Medium (recommended)</option>
+                <option value="L">Low</option>
+                <option value="Q">Quartile</option>
+                <option value="H">High</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="color-row">
+            <label class="color-field" for="qr-fg">
+              <input type="color" id="qr-fg" value="#080D19"> Foreground
+            </label>
+            <label class="color-field" for="qr-bg">
+              <input type="color" id="qr-bg" value="#FFFFFF"> Background
+            </label>
+          </div>
+
+          <div class="field">
+            <label class="label" for="qr-size">Size</label>
+            <div class="range-row">
+              <input type="range" id="qr-size" min="160" max="1024" step="20" value="360">
+              <output for="qr-size" id="qr-size-label">360 px</output>
+            </div>
+          </div>
+
+          <p class="error-text" id="tool-qr-error" role="alert" hidden><span></span></p>
+
+          <div class="form-actions">
+            <button class="btn btn--primary" type="submit" id="tool-qr-submit">Generate QR code</button>
+            <button class="btn btn--outline" type="button" id="tool-qr-preview">Live preview</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- UTM -->
+      <section class="tool-card" id="panel-utm" role="tabpanel" aria-labelledby="tab-utm" data-panel="utm" hidden>
+        <h2>UTM builder</h2>
+        <p>Existing query parameters are preserved, and every value is encoded correctly.</p>
+
+        <form class="stack" id="utm-form" style="--gap:12px">
+          <div class="field">
+            <label class="label" for="utm-url">Destination URL</label>
+            <input class="input" id="utm-url" type="text" inputmode="url" placeholder="https://example.com/landing" required>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label class="label" for="utm-source">Campaign source</label>
+              <input class="input" id="utm-source" type="text" placeholder="newsletter" data-utm="utm_source">
+            </div>
+            <div class="field">
+              <label class="label" for="utm-medium">Campaign medium</label>
+              <input class="input" id="utm-medium" type="text" placeholder="email" data-utm="utm_medium">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label class="label" for="utm-name">Campaign name</label>
+              <input class="input" id="utm-name" type="text" placeholder="spring_launch" data-utm="utm_campaign">
+            </div>
+            <div class="field">
+              <label class="label" for="utm-term">Campaign term <span class="muted">(optional)</span></label>
+              <input class="input" id="utm-term" type="text" placeholder="running+shoes" data-utm="utm_term">
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="utm-content">Campaign content <span class="muted">(optional)</span></label>
+            <input class="input" id="utm-content" type="text" placeholder="hero_button" data-utm="utm_content">
+          </div>
+
+          <div class="utm-preview" id="utm-preview" aria-live="polite">
+            Fill in the fields to build your campaign URL.
+          </div>
+
+          <p class="error-text" id="utm-error" role="alert" hidden><span></span></p>
+
+          <div class="form-actions">
+            <button class="btn btn--primary" type="button" id="utm-copy">Copy UTM URL</button>
+            <button class="btn btn--outline" type="button" id="utm-shorten">Shorten this URL</button>
+            <button class="btn btn--ghost" type="button" id="utm-reset">Reset</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <aside class="tool-card" aria-live="polite">
+      <div id="tool-output">
+        <div class="tool-result" id="tool-result-empty">
+          <div>
+            <div class="icon-chip icon-chip--cyan" style="margin:0 auto 12px">
+              <i data-lucide="sparkles"></i>
+            </div>
+            <strong style="display:block;color:var(--text);margin-bottom:4px">Your result appears here</strong>
+            <span>Shorten a link, generate a QR code or build a UTM URL.</span>
+          </div>
+        </div>
+
+        <div id="tool-result-shorten" hidden>
+          <h3 style="margin-bottom:10px">Short link ready</h3>
+          <div class="result-url" style="margin-bottom:10px">
+            <a id="tool-short-url" href="#" target="_blank" rel="noopener"></a>
+            <button class="btn btn--sm btn--outline" type="button" id="tool-short-copy">Copy</button>
+          </div>
+          <div class="result-actions">
+            <a class="result-action" id="tool-short-open" href="#" target="_blank" rel="noopener">
+              <i data-lucide="external-link"></i> Open
+            </a>
+            <button class="result-action" type="button" id="tool-short-qr">
+              <i data-lucide="qr-code"></i> QR
+            </button>
+            <a class="result-action" id="tool-short-utm" href="#">
+              <i data-lucide="wand-2"></i> UTM
+            </a>
+          </div>
+          <div class="result-meta" style="margin-top:10px">
+            <span class="label">Destination</span>
+            <p id="tool-short-original"></p>
+          </div>
+          <div class="account-prompt" style="margin-top:10px">
+            Guest links live in this browser session.
+            <a href="{% url 'accounts:register' %}">Create a free account</a> to keep them, organise them and see analytics.
+          </div>
+        </div>
+
+        <div id="tool-result-qr" hidden class="qr-result">
+          <img id="tool-qr-image" alt="Generated QR code">
+          <div class="form-actions" style="justify-content:center">
+            <a class="btn btn--primary btn--sm" id="tool-qr-png" href="#">Download PNG</a>
+            <a class="btn btn--outline btn--sm" id="tool-qr-svg" href="#">Download SVG</a>
+          </div>
+          <p class="tiny muted" id="tool-qr-note">Saved in this browser.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="section--tight" style="padding-bottom:40px">
+    <div class="card" style="display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div>
+        <h3>Want analytics on every scan and click?</h3>
+        <p class="small muted">An account adds device, browser and referrer breakdowns, folders, campaigns and an API.</p>
+      </div>
+      <div class="cluster">
+        <a class="btn btn--primary" href="{% url 'accounts:register' %}">Create free account</a>
+        <a class="btn btn--ghost" href="{% url 'core:landing' %}#features">See all features</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/utm.js' %}" defer></script>
+  <script src="{% static 'js/tools.js' %}" defer></script>
+{% endblock %}

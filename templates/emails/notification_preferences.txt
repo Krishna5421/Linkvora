@@ -1,0 +1,13 @@
+Hi {{ display_name }},
+
+Email notifications are now {{ state }} for {{ email }}.
+
+You can change this at any time from your notification preferences:
+
+{{ preferences_url }}
+
+In-app notifications stay in the bell menu of your dashboard.
+
+If you did not change this setting, sign in and review your account security.
+
+— Linkvora
