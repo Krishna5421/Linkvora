@@ -1,0 +1,251 @@
+{% extends "dashboard/base.html" %}
+{% load humanize static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Workspace</span>
+    <h1>Welcome back, {{ user.display_name }}</h1>
+    <p>Here's what's happening with your links.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--outline btn--sm" href="{% url 'analytics:overview' %}">
+      <i data-lucide="chart-no-axes-combined"></i> Analytics
+    </a>
+    <a class="btn btn--primary btn--sm" href="{% url 'links:create' %}">
+      <i data-lucide="plus"></i> Create link
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+{% if counts.total == 0 %}
+  <div class="card entry-anim" style="margin-bottom:18px;border-color:var(--border-accent);background:linear-gradient(120deg,var(--accent-soft),transparent 60%),var(--card)">
+    <div class="cluster" style="justify-content:space-between;align-items:flex-start">
+      <div style="max-width:56ch">
+        <span class="badge badge--accent">Let's start</span>
+        <h2 style="font-size:1.25rem;margin:10px 0 6px">Create your first tracked link</h2>
+        <p class="small">Everything on this dashboard is driven by real data — once you create a link, your clicks, devices and referrers appear here.</p>
+      </div>
+      <div class="cluster">
+        <a class="btn btn--primary" href="{% url 'links:create' %}">Create link</a>
+        <a class="btn btn--outline" href="{% url 'core:tools' %}">Try guest tools</a>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<div class="kpi-grid">
+  <div class="kpi" style="--delay:0ms">
+    <div class="kpi__top"><i data-lucide="link-2"></i> Total links</div>
+    <div class="kpi__value" data-count="{{ counts.total }}">{{ counts.total|intcomma }}</div>
+    <div class="kpi__foot">{{ counts.active }} active · {{ counts.archived }} archived</div>
+  </div>
+  <div class="kpi" style="--delay:60ms">
+    <div class="kpi__top"><i data-lucide="mouse-pointer-click"></i> Total clicks</div>
+    <div class="kpi__value" data-count="{{ counts.clicks }}">{{ counts.clicks|intcomma }}</div>
+    <div class="kpi__foot">Bots filtered out</div>
+  </div>
+  <div class="kpi" style="--delay:120ms">
+    <div class="kpi__top"><i data-lucide="activity"></i> Active links</div>
+    <div class="kpi__value" data-count="{{ counts.active }}">{{ counts.active|intcomma }}</div>
+    <div class="kpi__foot">Currently redirecting</div>
+  </div>
+  <div class="kpi" style="--delay:180ms">
+    <div class="kpi__top"><i data-lucide="clock"></i> Expired links</div>
+    <div class="kpi__value" data-count="{{ counts.expired }}">{{ counts.expired|intcomma }}</div>
+    <div class="kpi__foot">{{ counts.disabled }} disabled</div>
+  </div>
+  <div class="kpi" style="--delay:240ms">
+    <div class="kpi__top"><i data-lucide="qr-code"></i> QR codes</div>
+    <div class="kpi__value" data-count="{{ counts.qr }}">{{ counts.qr|intcomma }}</div>
+    <div class="kpi__foot"><a href="{% url 'qrcodes:manager' %}" style="color:var(--accent-2)">Manage QR codes</a></div>
+  </div>
+  <div class="kpi" style="--delay:300ms">
+    <div class="kpi__top"><i data-lucide="megaphone"></i> Campaigns</div>
+    <div class="kpi__value" data-count="{{ counts.campaigns }}">{{ counts.campaigns|intcomma }}</div>
+    <div class="kpi__foot"><a href="{% url 'campaigns:index' %}" style="color:var(--accent-2)">View campaigns</a></div>
+  </div>
+</div>
+
+<div class="dash-grid dash-grid--2" style="margin-bottom:16px">
+  <section class="chart-card">
+    <div class="chart-card__head">
+      <div>
+        <h2>Clicks over time</h2>
+        <p class="muted" id="trend-summary">Clicks and estimated unique visitors</p>
+      </div>
+      <div class="range-bar" role="group" aria-label="Date range">
+        <button type="button" data-range="24h">24h</button>
+        <button type="button" data-range="7d" class="is-active">7d</button>
+        <button type="button" data-range="30d">30d</button>
+        <button type="button" data-range="90d">90d</button>
+      </div>
+    </div>
+    <div class="chart-holder" id="trend-holder">
+      <canvas id="trend-chart" role="img" aria-label="Clicks over time"></canvas>
+    </div>
+    <div class="chart-empty" id="trend-empty" hidden>
+      No clicks in this range yet. Share a link to start collecting analytics.
+    </div>
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-card__head">
+      <div>
+        <h2>Devices</h2>
+        <p class="muted">Where your audience clicks from</p>
+      </div>
+    </div>
+    <div class="chart-holder chart-holder--donut" id="devices-holder">
+      <canvas id="devices-chart" role="img" aria-label="Device distribution"></canvas>
+    </div>
+    <div class="chart-empty" id="devices-empty" hidden>No device data for this range.</div>
+  </section>
+</div>
+
+<div class="dash-grid dash-grid--3" style="margin-bottom:16px">
+  <section class="chart-card">
+    <div class="chart-card__head">
+      <div>
+        <h2>Top performing links</h2>
+        <p class="muted">All-time clicks</p>
+      </div>
+      <a class="btn btn--ghost btn--sm" href="{% url 'links:list' %}?sort=clicks_desc">View all</a>
+    </div>
+
+    {% if top_links %}
+      <div class="stack" style="--gap:12px">
+        {% for link in top_links %}
+          <a href="{% url 'links:detail' link.alias %}" class="stack" style="--gap:6px;display:block">
+            <div class="cluster" style="justify-content:space-between;gap:8px">
+              <span class="truncate small strong" style="max-width:70%">{{ link.description|default:link.alias }}</span>
+              <span class="small muted">{{ link.clicks_count|intcomma }}</span>
+            </div>
+            <div style="height:6px;border-radius:999px;background:var(--card-2);overflow:hidden">
+              <div style="height:100%;width:{% widthratio link.clicks_count top_max 100 %}%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:999px"></div>
+            </div>
+            <span class="tiny muted mono">{{ link.public_url }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty" style="padding:28px 16px">
+        <p class="small muted" style="margin:0">No links yet.</p>
+        <a class="btn btn--primary btn--sm" href="{% url 'links:create' %}" style="margin-top:12px">Create your first link</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-card__head">
+      <div>
+        <h2>Browsers</h2>
+        <p class="muted">In the selected range</p>
+      </div>
+    </div>
+    <div class="chart-holder chart-holder--sm" id="browsers-holder">
+      <canvas id="browsers-chart" role="img" aria-label="Browser distribution"></canvas>
+    </div>
+    <div class="chart-empty" id="browsers-empty" hidden>No browser data yet.</div>
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-card__head">
+      <div>
+        <h2>Hourly activity</h2>
+        <p class="muted">Clicks by hour of day</p>
+      </div>
+    </div>
+    <div class="chart-holder chart-holder--sm" id="hourly-holder">
+      <canvas id="hourly-chart" role="img" aria-label="Clicks by hour"></canvas>
+    </div>
+    <div class="chart-empty" id="hourly-empty" hidden>No hourly data yet.</div>
+  </section>
+</div>
+
+<div class="dash-grid dash-grid--2">
+  <section class="chart-card">
+    <div class="chart-card__head">
+      <div>
+        <h2>Recent activity</h2>
+        <p class="muted">Real events from your workspace</p>
+      </div>
+      <a class="btn btn--ghost btn--sm" href="{% url 'notifications:index' %}">Notifications</a>
+    </div>
+
+    {% if recent_activity %}
+      <div class="activity-list">
+        {% for item in recent_activity %}
+          <div class="activity-item">
+            <span class="activity-item__icon">
+              {% if item.kind == 'link_clicked' %}<i data-lucide="mouse-pointer-click"></i>
+              {% elif item.kind == 'link_created' %}<i data-lucide="link-2"></i>
+              {% elif item.kind == 'link_updated' %}<i data-lucide="pencil"></i>
+              {% elif item.kind == 'qr_created' %}<i data-lucide="qr-code"></i>
+              {% elif item.kind == 'campaign_created' %}<i data-lucide="megaphone"></i>
+              {% elif item.kind == 'api_key_created' %}<i data-lucide="key-round"></i>
+              {% else %}<i data-lucide="activity"></i>{% endif %}
+            </span>
+            <div style="min-width:0;flex:1">
+              <div class="activity-item__title">
+                {% if item.url %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
+              </div>
+              <div class="activity-item__meta">
+                {{ item.detail|default:"" }}{% if item.detail %} · {% endif %}{{ item.created_at|timesince }} ago
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty" style="padding:26px 16px">
+        <p class="small muted" style="margin:0">Activity appears here as you create and manage links.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <div class="stack" style="--gap:16px">
+    <section class="chart-card">
+      <div class="chart-card__head">
+        <div><h2>Quick actions</h2></div>
+      </div>
+      <div class="quick-grid">
+        <a class="quick-action" href="{% url 'links:create' %}"><i data-lucide="plus"></i> Create link</a>
+        <a class="quick-action" href="{% url 'qrcodes:manager' %}"><i data-lucide="qr-code"></i> Generate QR</a>
+        <a class="quick-action" href="{% url 'utm:builder' %}"><i data-lucide="wand-2"></i> Build UTM URL</a>
+        <a class="quick-action" href="{% url 'campaigns:index' %}#new"><i data-lucide="megaphone"></i> Create campaign</a>
+        <a class="quick-action" href="{% url 'analytics:overview' %}"><i data-lucide="chart-no-axes-combined"></i> View analytics</a>
+      </div>
+    </section>
+
+    <section class="chart-card">
+      <div class="chart-card__head">
+        <div>
+          <h2>Expiring soon</h2>
+          <p class="muted">Links that stop redirecting within 7 days</p>
+        </div>
+      </div>
+      {% if expiring %}
+        <div class="stack" style="--gap:8px">
+          {% for link in expiring %}
+            <a class="cluster" href="{% url 'links:detail' link.alias %}" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+              <span class="alias-pill">/{{ link.alias }}/</span>
+              <span class="tiny muted">{{ link.expires_at|date:"d M Y, H:i" }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small muted">Nothing is expiring this week.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="{% static 'js/charts.js' %}" defer></script>
+  <script src="{% static 'js/overview.js' %}" defer></script>
+{% endblock %}

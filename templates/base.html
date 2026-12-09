@@ -1,0 +1,69 @@
+{% load static %}<!doctype html>
+<html lang="en" data-theme="{{ theme_preference }}" data-theme-pref="{{ theme_preference }}"
+      data-animations="{% if is_authed and not user.animations_enabled %}off{% else %}on{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ page_title|default:"Linkvora — Long Links. Short Stories." }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ meta_description|default:"Shorten, customise, organise and understand every link from one intelligent platform." }}{% endblock %}">
+  {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}{{ request.path }}">{% endif %}
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#080D19">
+  <meta name="color-scheme" content="dark light">
+  {% block robots %}{% endblock %}
+  <link rel="icon" href="{% static 'img/favicon.ico' %}" sizes="any">
+  <link rel="icon" type="image/png" href="{% static 'img/favicon-32.png' %}" sizes="32x32">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  {% block styles %}{% endblock %}
+  <script>
+    (function () {
+      try {
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+        var stored = localStorage.getItem("lv-theme");
+        var pref = stored || document.documentElement.getAttribute("data-theme-pref") || "dark";
+        var resolved = pref;
+        if (pref === "system") {
+          resolved = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        }
+        if (resolved !== "light") resolved = "dark";
+        document.documentElement.setAttribute("data-theme", resolved);
+        document.documentElement.setAttribute("data-theme-pref", pref);
+        document.documentElement.classList.add("js");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}{{ body_class }}{% endblock %}" data-authed="{% if is_authed %}true{% else %}false{% endif %}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% block site_header %}{% include "partials/nav_public.html" %}{% endblock %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block site_footer %}{% include "partials/footer.html" %}{% endblock %}
+
+  <div class="toast-stack" role="status" aria-live="polite"></div>
+  {% block modals %}{% endblock %}
+
+  <script id="django-messages" type="application/json">
+    [{% for message in messages %}{"level": "{% if 'success' in message.tags %}success{% elif 'error' in message.tags %}error{% elif 'warning' in message.tags %}warning{% else %}info{% endif %}", "text": "{{ message|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
+  </script>
+  <script>
+    window.LV_USER_AUTHED = {{ is_authed|yesno:"true,false" }};
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.451.0/dist/umd/lucide.min.js" defer></script>
+  {# GSAP is fetched on demand by core.js when the theme transition animates. #}
+  <script src="{% static 'js/core.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

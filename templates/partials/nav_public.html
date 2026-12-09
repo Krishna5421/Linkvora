@@ -1,0 +1,86 @@
+{% load static %}
+<header class="site-header" id="top">
+  <div class="container site-header__inner">
+    <a class="brand" href="{% url 'core:landing' %}" aria-label="Linkvora home">
+      <span class="brand__mark" aria-hidden="true">
+        <img src="{% static 'img/linkvora-logo.webp' %}" width="38" height="35" alt="" decoding="async">
+      </span>
+      Linkvora<span class="brand__dot" aria-hidden="true">.</span>
+    </a>
+
+    <nav class="nav" aria-label="Primary">
+      <a class="nav__link" href="{% url 'core:landing' %}#top">Home</a>
+      <a class="nav__link" href="{% url 'core:landing' %}#features">Features</a>
+      <a class="nav__link" href="{% url 'core:tools' %}">Tools</a>
+      <a class="nav__link" href="{% url 'core:about' %}">About</a>
+    </nav>
+
+    <div class="nav__actions">
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch colour theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+        </svg>
+      </button>
+      {% if is_authed %}
+        <a class="btn btn--ghost btn--sm" href="{% url 'links:dashboard' %}">Dashboard</a>
+        <a class="btn btn--primary btn--sm" href="{% url 'links:create' %}">Create link</a>
+      {% else %}
+        <a class="btn btn--ghost btn--sm" href="{% url 'accounts:login' %}">Log in</a>
+        <a class="btn btn--primary btn--sm" href="{% url 'accounts:register' %}">Get started</a>
+      {% endif %}
+      <button class="mobile-toggle" type="button" data-nav-open aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="nav-drawer" id="mobile-nav" role="dialog" aria-modal="true" aria-label="Site menu">
+  <div class="nav-drawer__backdrop" data-nav-close></div>
+  <div class="nav-drawer__panel">
+    <div class="nav-drawer__head">
+      <a class="brand" href="{% url 'core:landing' %}">
+        <span class="brand__mark" aria-hidden="true">
+          <img src="{% static 'img/linkvora-logo.webp' %}" width="38" height="35" alt="" decoding="async">
+        </span>
+        Linkvora<span class="brand__dot">.</span>
+      </a>
+      <button class="icon-btn" type="button" data-nav-close aria-label="Close menu">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <a class="nav-drawer__link" href="{% url 'core:landing' %}#top">Home</a>
+    <a class="nav-drawer__link" href="{% url 'core:landing' %}#features">Features</a>
+    <a class="nav-drawer__link" href="{% url 'core:tools' %}">Tools</a>
+    <a class="nav-drawer__link" href="{% url 'core:about' %}">About</a>
+    <a class="nav-drawer__link" href="{% url 'core:landing' %}#faq">FAQ</a>
+    {% if is_authed %}
+      <a class="nav-drawer__link" href="{% url 'links:dashboard' %}">Dashboard</a>
+      <a class="nav-drawer__link" href="{% url 'links:create' %}">Create link</a>
+    {% endif %}
+    <div class="nav-drawer__footer">
+      <button class="btn btn--outline btn--block" type="button" data-theme-toggle>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+        </svg>
+        Switch theme
+      </button>
+      {% if is_authed %}
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button class="btn btn--block" type="submit">Sign out</button>
+        </form>
+      {% else %}
+        <a class="btn btn--primary btn--block" href="{% url 'accounts:register' %}">Get started free</a>
+        <a class="btn btn--ghost btn--block" href="{% url 'accounts:login' %}">Log in</a>
+      {% endif %}
+    </div>
+  </div>
+</div>

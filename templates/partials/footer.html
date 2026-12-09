@@ -1,0 +1,56 @@
+{% load static %}
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col footer-col--brand">
+        <a class="brand" href="{% url 'core:landing' %}">
+          <span class="brand__mark" aria-hidden="true">
+            <img src="{% static 'img/linkvora-logo.webp' %}" width="38" height="35" alt="" decoding="async" loading="lazy">
+          </span>
+          Linkvora<span class="brand__dot">.</span>
+        </a>
+        <p class="small muted" style="margin-top:12px;max-width:32ch">
+          Long links. Short stories. Shorten, customise, organise and understand every link from one platform.
+        </p>
+        <p class="tiny muted" style="margin-top:14px">Built with Django, PostgreSQL and a lot of care.</p>
+      </div>
+
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="{% url 'core:landing' %}#features">Features</a>
+        <a href="{% url 'core:tools' %}">Free tools</a>
+        <a href="{% url 'core:landing' %}#how">How it works</a>
+        {% if is_authed %}
+          <a href="{% url 'links:dashboard' %}">Dashboard</a>
+        {% else %}
+          <a href="{% url 'accounts:register' %}">Create an account</a>
+        {% endif %}
+      </div>
+
+      <div class="footer-col">
+        <h4>Developers</h4>
+        <a href="{% url 'developers:docs' %}">API documentation</a>
+        <a href="{% url 'developers:docs' %}#authentication">Authentication</a>
+        <a href="{% url 'developers:docs' %}#webhooks">Webhooks</a>
+        <a href="{% url 'developers:docs' %}#rate-limits">Rate limits</a>
+      </div>
+
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="{% url 'core:about' %}">About</a>
+        <a href="{% url 'core:contact' %}">Contact</a>
+        <a href="{% url 'core:privacy' %}">Privacy policy</a>
+        <a href="{% url 'core:terms' %}">Terms of service</a>
+        <a href="{% url 'core:report' %}">Report a link</a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; {{ year }} Linkvora. All rights reserved.</span>
+      <span class="cluster" style="gap:14px">
+        <span>Privacy-first analytics — no geographic tracking</span>
+        <a href="{% url 'core:health' %}" class="mono tiny" aria-label="Service health">health</a>
+      </span>
+    </div>
+  </div>
+</footer>
