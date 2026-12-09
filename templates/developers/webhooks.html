@@ -1,0 +1,145 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Developers</span><span>/</span><span>Webhooks</span></div>
+    <h1>Webhooks</h1>
+    <p>Receive signed events when links are created, clicked, updated, deleted or expire.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--outline btn--sm" href="{% url 'developers:docs' %}#webhooks"><i data-lucide="book-open"></i> Signature docs</a>
+    <button class="btn btn--primary btn--sm" type="button" data-modal-open="#webhook-modal" id="new-webhook">
+      <i data-lucide="plus"></i> Add webhook
+    </button>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div id="webhooks-page">
+  <div class="alert alert--warning" style="margin-bottom:16px">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+    <span>Delivery uses a short timeout. Click events are sent after the response, so a serverless instance that stops early can leave the attempt in the history below — open it and retry. Private and loopback addresses are rejected to prevent SSRF.</span>
+  </div>
+
+  {% if webhooks %}
+    <div class="stack" style="--gap:14px">
+      {% for hook in webhooks %}
+        <article class="chart-card" data-hook-id="{{ hook.pk }}">
+          <div class="chart-card__head">
+            <div style="min-width:0">
+              <div class="cluster">
+                <h2 style="font-size:1rem;margin:0">{{ hook.name }}</h2>
+                {% if hook.is_active %}<span class="badge badge--active badge--dot">Active</span>
+                {% else %}<span class="badge badge--archived badge--dot">Disabled</span>{% endif %}
+                {% if hook.failure_count %}<span class="badge badge--error">{{ hook.failure_count }} failures</span>{% endif %}
+              </div>
+              <p class="mono tiny" style="margin:6px 0 0;word-break:break-all">{{ hook.url }}</p>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn--outline btn--sm" type="button" data-hook-test="{{ hook.pk }}">Send test</button>
+              <button class="btn btn--ghost btn--sm" type="button"
+                      data-hook-toggle="{{ hook.pk }}" data-hook-active="{{ hook.is_active|yesno:'1,0' }}">
+                {% if hook.is_active %}Disable{% else %}Enable{% endif %}
+              </button>
+              <button class="icon-btn" type="button" title="Delivery history" aria-label="Delivery history"
+                      data-hook-deliveries="{{ hook.pk }}" data-hook-name="{{ hook.name }}">
+                <i data-lucide="history"></i>
+              </button>
+              <button class="icon-btn" type="button" title="Delete webhook" aria-label="Delete webhook"
+                      data-hook-delete="{{ hook.pk }}" data-hook-name="{{ hook.name }}">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="cluster" style="--gap:6px;margin-bottom:10px">
+            {% for event in hook.events %}<span class="tag">{{ event }}</span>{% endfor %}
+          </div>
+          <div class="tiny muted">
+            Last triggered: {% if hook.last_triggered_at %}{{ hook.last_triggered_at|timesince }} ago{% else %}Never{% endif %}
+            · Created {{ hook.created_at|date:"d M Y" }}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <div class="empty__icon"><i data-lucide="webhook"></i></div>
+      <h3>No webhooks configured</h3>
+      <p>Send link events to your own service and verify them with an HMAC signature.</p>
+      <button class="btn btn--primary" type="button" data-modal-open="#webhook-modal">Add your first webhook</button>
+    </div>
+  {% endif %}
+
+  <div class="modal" id="webhook-modal" role="dialog" aria-modal="true" aria-labelledby="webhook-title" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__panel">
+      <div class="modal__head">
+        <div><h3 id="webhook-title">Add webhook</h3><p class="tiny muted" style="margin-top:4px">HTTPS endpoints only.</p></div>
+        <button class="modal__close" type="button" data-modal-close aria-label="Close">✕</button>
+      </div>
+
+      <form id="webhook-form" class="stack" style="--gap:14px" novalidate>
+        <div class="field">
+          <label class="label" for="hook-name">Name</label>
+          <input class="input" id="hook-name" type="text" maxlength="80" placeholder="Production listener" required>
+        </div>
+        <div class="field">
+          <label class="label" for="hook-url">Endpoint URL</label>
+          <input class="input" id="hook-url" type="url" placeholder="https://api.example.com/linkvora/events" required>
+          <p class="hint">Private IP ranges, localhost and redirects to them are blocked.</p>
+        </div>
+        <div class="field">
+          <span class="label">Events</span>
+          <div class="stack" style="--gap:8px">
+            {% for value, label in events %}
+              <label class="checkbox">
+                <input type="checkbox" name="hook-events" value="{{ value }}" {% if value == 'link.created' or value == 'link.clicked' %}checked{% endif %}>
+                <span>{{ label }} <code class="tiny muted">{{ value }}</code></span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+        <p class="error-text" id="hook-error" role="alert" hidden><span></span></p>
+        <div class="modal__footer">
+          <button class="btn btn--outline" type="button" data-modal-close>Cancel</button>
+          <button class="btn btn--primary" type="submit" id="hook-submit">Create webhook</button>
+        </div>
+      </form>
+
+      <div id="hook-secret" hidden>
+        <p class="small">Signing secret — store it in your server's environment:</p>
+        <div class="result-url" style="margin:10px 0">
+          <code class="mono small" id="hook-secret-value" style="word-break:break-all"></code>
+          <button class="btn btn--sm btn--outline" type="button" id="hook-secret-copy">Copy</button>
+        </div>
+        <p class="tiny muted">Every request includes <code>X-Linkvora-Signature: sha256=&lt;hmac&gt;</code> computed over <code>timestamp.body</code>.</p>
+        <div class="modal__footer">
+          <button class="btn btn--primary" type="button" data-modal-close>Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="deliveries-modal" role="dialog" aria-modal="true" aria-labelledby="deliveries-title" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__panel" style="max-width:720px">
+      <div class="modal__head">
+        <div><h3 id="deliveries-title">Delivery history</h3><p class="tiny muted" style="margin-top:4px" id="deliveries-subtitle"></p></div>
+        <button class="modal__close" type="button" data-modal-close aria-label="Close">✕</button>
+      </div>
+      <div id="deliveries-body" style="max-height:60vh;overflow:auto">
+        <div class="skeleton" style="height:14px;margin-bottom:8px"></div>
+        <div class="skeleton" style="height:14px;width:70%"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/developers.js' %}" defer></script>
+{% endblock %}

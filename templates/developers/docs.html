@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="padding:36px 0 70px">
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Developers</span><span>/</span><span>Documentation</span></div>
+    <h1>API documentation</h1>
+    <p>A small, predictable REST API for links and analytics.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--outline btn--sm" href="{% url 'developers:keys' %}">API keys</a>
+    <a class="btn btn--outline btn--sm" href="{% url 'developers:webhooks' %}">Webhooks</a>
+  </div>
+</div>
+
+<div class="docs-layout">
+  <aside class="docs-nav">
+    <a href="#auth">Authentication</a>
+    <a href="#create">Create a link</a>
+    <a href="#list">List links</a>
+    <a href="#detail">Link detail</a>
+    <a href="#update">Update a link</a>
+    <a href="#delete">Delete a link</a>
+    <a href="#analytics">Analytics</a>
+    <a href="#errors">Errors</a>
+    <a href="#limits">Rate limits</a>
+    <a href="#webhooks">Webhooks</a>
+  </aside>
+
+  <div class="docs-body">
+    <section class="chart-card" id="auth">
+      <h2>Authentication</h2>
+      <p class="small muted">Create a key under <a href="{% url 'developers:keys' %}">API keys</a>, then send it as a bearer token. Keys are hashed at rest and can be revoked instantly.</p>
+      <pre class="code-block"><code>curl {{ api_base }}/links/ \
+  -H "Authorization: Bearer lv_live_your_key" \
+  -H "Content-Type: application/json"</code></pre>
+      <p class="tiny muted">Base URL: <span class="mono">{{ api_base }}</span>. Session cookies also work for same-origin browser requests with a CSRF token.</p>
+    </section>
+
+    <section class="chart-card" id="create">
+      <h2>Create a short link</h2>
+      <div class="cluster"><span class="badge badge--active">POST</span><code class="mono">/api/links/</code></div>
+      <pre class="code-block"><code>curl -X POST {{ api_base }}/links/ \
+  -H "Authorization: Bearer lv_live_your_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/spring-launch",
+    "alias": "spring",
+    "description": "Spring launch",
+    "expires_at": "2027-01-31T23:59:00Z",
+    "password": "optional-passphrase"
+  }'</code></pre>
+      <p class="small muted">Response:</p>
+      <pre class="code-block"><code>{
+  "success": true,
+  "message": "Short link created.",
+  "data": {
+    "id": 42,
+    "alias": "spring",
+    "short_url": "https://your-domain/spring/",
+    "original_url": "https://example.com/spring-launch",
+    "status": "active",
+    "clicks": 0,
+    "created_at": "2026-12-06T10:12:00Z"
+  }
+}</code></pre>
+    </section>
+
+    <section class="chart-card" id="list">
+      <h2>List links</h2>
+      <div class="cluster"><span class="badge badge--accent">GET</span><code class="mono">/api/links/</code></div>
+      <p class="small muted">Query parameters: <code>q</code>, <code>status</code> (active, disabled, archived, expired), <code>folder</code>, <code>campaign</code>, <code>protected=1</code>, <code>custom=1</code>, <code>sort</code> (newest, oldest, clicks_desc, clicks_asc, alpha), <code>page</code>, <code>per_page</code>.</p>
+      <pre class="code-block"><code>curl "{{ api_base }}/links/?status=active&sort=clicks_desc&per_page=25" \
+  -H "Authorization: Bearer lv_live_your_key"</code></pre>
+    </section>
+
+    <section class="chart-card" id="detail">
+      <h2>Retrieve a link</h2>
+      <div class="cluster"><span class="badge badge--accent">GET</span><code class="mono">/api/links/{alias}/</code></div>
+      <pre class="code-block"><code>curl {{ api_base }}/links/spring/ -H "Authorization: Bearer lv_live_your_key"</code></pre>
+    </section>
+
+    <section class="chart-card" id="update">
+      <h2>Update a link</h2>
+      <div class="cluster"><span class="badge badge--warning">PATCH</span><code class="mono">/api/links/{alias}/</code></div>
+      <pre class="code-block"><code>curl -X PATCH {{ api_base }}/links/spring/ \
+  -H "Authorization: Bearer lv_live_your_key" \
+  -H "Content-Type: application/json" \
+  -d '{"description": "Spring launch v2", "status": "disabled"}'</code></pre>
+    </section>
+
+    <section class="chart-card" id="delete">
+      <h2>Delete a link</h2>
+      <div class="cluster"><span class="badge badge--error">DELETE</span><code class="mono">/api/links/{alias}/</code></div>
+      <p class="small muted">Archives by default (redirects stop, history kept). Add <code>?permanent=true</code> to remove the link and its click history.</p>
+      <pre class="code-block"><code>curl -X DELETE "{{ api_base }}/links/spring/?permanent=true" \
+  -H "Authorization: Bearer lv_live_your_key"</code></pre>
+    </section>
+
+    <section class="chart-card" id="analytics">
+      <h2>Analytics</h2>
+      <div class="cluster"><span class="badge badge--accent">GET</span><code class="mono">/api/analytics/overview/?range=30d</code></div>
+      <div class="cluster" style="margin-top:6px"><span class="badge badge--accent">GET</span><code class="mono">/api/analytics/link/{alias}/?range=7d</code></div>
+      <p class="small muted">Ranges: <code>24h</code>, <code>7d</code>, <code>30d</code>, <code>90d</code> or <code>custom</code> with <code>start</code> and <code>end</code> (YYYY-MM-DD). Unique visitors are estimated from salted, non-reversible pseudonyms. No geographic data is collected.</p>
+      <pre class="code-block"><code>{
+  "success": true,
+  "data": {
+    "totals": {"clicks": 128, "unique_visitors": 96, "avg_clicks": 3.2},
+    "series": [{"label": "01 Dec", "clicks": 12, "visitors": 9}],
+    "devices": [{"label": "mobile", "value": 74}],
+    "browsers": [{"label": "Chrome", "value": 81}],
+    "referrers": [{"label": "Direct", "value": 40}]
+  }
+}</code></pre>
+    </section>
+
+    <section class="chart-card" id="errors">
+      <h2>Errors</h2>
+      <p class="small muted">Every failure uses the same envelope, so one handler covers validation, auth and rate limits.</p>
+      <pre class="code-block"><code>{
+  "success": false,
+  "message": "This alias is already taken. Try another one.",
+  "errors": {"alias": ["Please choose another alias."]},
+  "code": "validation_error"
+}</code></pre>
+      <div class="table-wrap" style="margin-top:12px">
+        <table class="data-table">
+          <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>400</td><td>Validation failed — see <code>errors</code>.</td></tr>
+            <tr><td>401</td><td>Missing or invalid API key / session.</td></tr>
+            <tr><td>403</td><td>You don't own that resource.</td></tr>
+            <tr><td>404</td><td>Unknown link or alias.</td></tr>
+            <tr><td>429</td><td>Rate limit exceeded — retry after a pause.</td></tr>
+            <tr><td>500</td><td>Unexpected server error. Details are logged, never returned.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="chart-card" id="limits">
+      <h2>Rate limits</h2>
+      <p class="small muted">Limits are per identity (account or IP) in a rolling window. Authenticated API keys have a higher ceiling than guest shortening.</p>
+      <div class="table-wrap" style="margin-top:10px">
+        <table class="data-table">
+          <thead><tr><th>Scope</th><th>Typical limit</th></tr></thead>
+          <tbody>
+            <tr><td>Guest shortening</td><td>20 links / hour</td></tr>
+            <tr><td>Authenticated API</td><td>300 requests / hour</td></tr>
+            <tr><td>QR generation</td><td>60 / hour</td></tr>
+            <tr><td>Webhook test deliveries</td><td>20 / hour</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="chart-card" id="webhooks">
+      <h2>Webhook signatures</h2>
+      <p class="small muted">Each request includes <code>X-Linkvora-Timestamp</code>, <code>X-Linkvora-Event</code> and <code>X-Linkvora-Signature</code>. The signature is <code>sha256=HMAC_SHA256(secret, timestamp + "." + body)</code>.</p>
+      <pre class="code-block"><code>import hmac, hashlib, time
+
+def verify(secret: str, timestamp: str, body: bytes, signature: str) -&gt; bool:
+    if abs(time.time() - int(timestamp)) &gt; 300:
+        return False  # stale request
+    expected = "sha256=" + hmac.new(
+        secret.encode(), f"{timestamp}.".encode() + body, hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(expected, signature)</code></pre>
+      <p class="small muted">Supported events:</p>
+      <div class="cluster" style="--gap:6px">
+        {% for event in events %}<span class="tag">{{ event }}</span>{% endfor %}
+      </div>
+      <p class="tiny muted" style="margin-top:10px">Deliveries are attempted with a short timeout; failed attempts appear in delivery history and can be retried manually. Private and loopback destinations are rejected.</p>
+    </section>
+  </div>
+</div>
+</div>
+{% endblock %}

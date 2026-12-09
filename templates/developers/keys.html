@@ -1,0 +1,122 @@
+{% extends "dashboard/base.html" %}
+{% load static humanize %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Developers</span><span>/</span><span>API keys</span></div>
+    <h1>API keys</h1>
+    <p>Create keys for your integrations. Keys are hashed — we only show them once.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--outline btn--sm" href="{% url 'developers:docs' %}"><i data-lucide="book-open"></i> API docs</a>
+    <button class="btn btn--primary btn--sm" type="button" data-modal-open="#key-modal" id="new-key">
+      <i data-lucide="key-round"></i> Create key
+    </button>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div id="keys-page">
+  <div class="kpi-grid" style="margin-bottom:18px">
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="key-round"></i> Active keys</div>
+      <div class="kpi__value" data-count="{{ active_count }}">{{ active_count }}</div>
+      <div class="kpi__foot">Limit 10 active keys</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="activity"></i> Requests</div>
+      <div class="kpi__value" data-count="{{ total_requests }}">{{ total_requests|intcomma }}</div>
+      <div class="kpi__foot">Counted per key</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="clock"></i> Last used</div>
+      <div class="kpi__value" style="font-size:1rem">
+        {% if last_used %}{{ last_used|timesince }} ago{% else %}Never{% endif %}
+      </div>
+      <div class="kpi__foot">Across all keys</div>
+    </div>
+  </div>
+
+  <div class="alert alert--info" style="margin-bottom:16px">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <span>Send the key as <code>Authorization: Bearer lv_live_…</code>. Treat it like a password — never commit it to a repository or expose it in browser code.</span>
+  </div>
+
+  {% if keys %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Name</th><th>Prefix</th><th>Requests</th><th>Last used</th><th>Created</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for key in keys %}
+            <tr>
+              <td><strong>{{ key.name }}</strong></td>
+              <td><span class="mono small">{{ key.prefix }}…</span></td>
+              <td class="num">{{ key.request_count|intcomma }}</td>
+              <td class="small muted">{% if key.last_used_at %}{{ key.last_used_at|timesince }} ago{% else %}Never{% endif %}</td>
+              <td class="small muted">{{ key.created_at|date:"d M Y" }}</td>
+              <td>
+                {% if key.is_active %}<span class="badge badge--active badge--dot">Active</span>
+                {% else %}<span class="badge badge--archived badge--dot">Revoked</span>{% endif %}
+              </td>
+              <td>
+                {% if key.is_active %}
+                  <button class="btn btn--outline btn--sm" type="button"
+                          data-revoke-key="{{ key.pk }}" data-key-name="{{ key.name }}">Revoke</button>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <div class="empty__icon"><i data-lucide="key-round"></i></div>
+      <h3>No API keys yet</h3>
+      <p>Create a key to shorten links and read analytics from your own applications.</p>
+      <button class="btn btn--primary" type="button" data-modal-open="#key-modal">Create your first key</button>
+    </div>
+  {% endif %}
+
+  <div class="modal" id="key-modal" role="dialog" aria-modal="true" aria-labelledby="key-modal-title" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__panel" style="max-width:520px">
+      <div class="modal__head">
+        <div><h3 id="key-modal-title">Create API key</h3><p class="tiny muted" style="margin-top:4px">The full key is shown once.</p></div>
+        <button class="modal__close" type="button" data-modal-close aria-label="Close">✕</button>
+      </div>
+
+      <form id="key-form" class="stack" style="--gap:14px" novalidate>
+        <div class="field">
+          <label class="label" for="key-name">Key name</label>
+          <input class="input" id="key-name" type="text" maxlength="60" placeholder="Zapier production" required>
+        </div>
+        <p class="error-text" id="key-error" role="alert" hidden><span></span></p>
+        <div class="modal__footer">
+          <button class="btn btn--outline" type="button" data-modal-close>Cancel</button>
+          <button class="btn btn--primary" type="submit" id="key-submit">Generate key</button>
+        </div>
+      </form>
+
+      <div id="key-reveal" hidden>
+        <p class="small" style="margin-bottom:10px">Copy this key now. It will never be displayed again.</p>
+        <div class="result-url">
+          <code class="mono small" id="key-value" style="word-break:break-all"></code>
+          <button class="btn btn--sm btn--outline" type="button" id="key-copy">Copy</button>
+        </div>
+        <div class="modal__footer">
+          <button class="btn btn--primary" type="button" data-modal-close>I've saved it</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/developers.js' %}" defer></script>
+{% endblock %}
