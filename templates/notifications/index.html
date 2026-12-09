@@ -1,0 +1,75 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Notifications</span></div>
+    <h1>Notifications</h1>
+    <p>Real events from your workspace — clicks, expirations, keys and webhooks.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--outline btn--sm" href="{% url 'accounts:preferences' %}"><i data-lucide="sliders-horizontal"></i> Preferences</a>
+    <button class="btn btn--outline btn--sm" type="button" id="mark-all">Mark all read</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div id="notifications-page">
+  <div class="chip-row" role="group" aria-label="Filter notifications">
+    <button class="chip is-active" type="button" data-filter="all">All <span class="n">{{ notifications|length }}</span></button>
+    <button class="chip" type="button" data-filter="unread">Unread <span class="n">{{ unread }}</span></button>
+  </div>
+
+  <div class="stack" style="--gap:10px" id="notification-list">
+    {% for note in notifications %}
+      <article class="notification-card {% if not note.is_read %}is-unread{% endif %}" data-id="{{ note.pk }}" data-unread="{% if note.is_read %}0{% else %}1{% endif %}">
+        <span class="notification-card__icon">
+          {% if note.kind == 'first_click' %}<i data-lucide="mouse-pointer-click"></i>
+          {% elif note.kind == 'expired' %}<i data-lucide="clock-alert"></i>
+          {% elif note.kind == 'expiry_soon' %}<i data-lucide="calendar-clock"></i>
+          {% elif note.kind == 'campaign' %}<i data-lucide="megaphone"></i>
+          {% elif note.kind == 'api_key' %}<i data-lucide="key-round"></i>
+          {% elif note.kind == 'webhook_failure' %}<i data-lucide="webhook"></i>
+          {% elif note.kind == 'security' %}<i data-lucide="shield-check"></i>
+          {% else %}<i data-lucide="bell"></i>{% endif %}
+        </span>
+
+        <div class="notification-card__body">
+          <div class="cluster" style="--gap:8px">
+            <strong>{{ note.title }}</strong>
+            <span class="badge">{{ note.get_kind_display }}</span>
+            {% if not note.is_read %}<span class="badge badge--accent">New</span>{% endif %}
+          </div>
+          <p class="small muted" style="margin:6px 0">{{ note.message }}</p>
+          <div class="tiny muted">{{ note.created_at|timesince }} ago{% if note.url %} · <a href="{{ note.url }}">Open</a>{% endif %}</div>
+        </div>
+
+        <div class="row-actions">
+          {% if not note.is_read %}
+            <button class="icon-btn" type="button" data-mark-read="{{ note.pk }}" title="Mark as read" aria-label="Mark as read"><i data-lucide="check"></i></button>
+          {% endif %}
+          <button class="icon-btn" type="button" data-delete-note="{{ note.pk }}" title="Delete notification" aria-label="Delete notification"><i data-lucide="trash-2"></i></button>
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty" id="notifications-empty">
+        <div class="empty__icon"><i data-lucide="bell-off"></i></div>
+        <h3>No notifications yet</h3>
+        <p>You'll be notified about clicks, expiring links, API keys and webhook failures.</p>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="empty" id="notifications-filter-empty" hidden>
+    <div class="empty__icon"><i data-lucide="check-check"></i></div>
+    <h3>You're all caught up</h3>
+    <p>No unread notifications right now.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/notifications.js' %}" defer></script>
+{% endblock %}

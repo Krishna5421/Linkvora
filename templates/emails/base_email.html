@@ -1,0 +1,85 @@
+{% comment %}
+Shared transactional email shell. Table-based, inline styling, 600px cap and a
+single mobile media query so it renders consistently in Gmail, Outlook (Word
+engine), Apple Mail and mobile clients. Colours mirror the Linkvora dark theme
+without touching the web UI.
+{% endcomment %}{% load static %}<!doctype html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="dark light">
+  <meta name="supported-color-schemes" content="dark light">
+  <title>{{ site_name }}</title>
+  <style>
+    body { margin:0; padding:0; width:100% !important; background:#060A13; }
+    table { border-collapse:collapse; }
+    img { border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; }
+    a { color:#8B7BFF; }
+    .lv-btn a { color:#ffffff !important; text-decoration:none !important; }
+    @media (max-width:620px) {
+      .lv-wrap { padding:16px 10px !important; }
+      .lv-card { border-radius:12px !important; }
+      .lv-pad { padding:22px 20px !important; }
+      .lv-btn a { display:block !important; width:auto !important; }
+      .lv-h1 { font-size:20px !important; }
+    }
+    @media (prefers-color-scheme: light) {
+      .lv-body-bg { background:#F4F6FB !important; }
+      .lv-card { background:#ffffff !important; border-color:#E2E8F0 !important; }
+      .lv-text { color:#26324A !important; }
+      .lv-h1, .lv-strong { color:#0F172A !important; }
+      .lv-muted { color:#5B6B85 !important; }
+      .lv-head { background:#0C1322 !important; }
+      .lv-foot { border-color:#E2E8F0 !important; }
+    }
+  </style>
+</head>
+<body class="lv-body-bg" style="margin:0;padding:0;background:#060A13;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">{{ preheader|default:"" }}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="lv-body-bg" style="background:#060A13;">
+    <tr>
+      <td align="center" class="lv-wrap" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="lv-card"
+               style="max-width:600px;width:100%;background:#0C1322;border:1px solid #1B2740;border-radius:16px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+          <tr>
+            <td class="lv-head lv-pad" style="padding:20px 28px;background:#0D1626;border-bottom:1px solid #1B2740;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="width:34px;height:34px;background:#7C6BFF;border-radius:9px;text-align:center;vertical-align:middle;font-size:18px;line-height:34px;color:#ffffff;">
+                    {% if site_url %}<img src="{{ site_url }}{% static 'img/icon-192.png' %}" width="22" height="21" alt="{{ site_name }}" style="display:block;margin:6px auto 0;border:0;">{% else %}&#9889;{% endif %}
+                  </td>
+                  <td style="padding-left:10px;font-size:17px;font-weight:700;color:#EDF2FF;letter-spacing:-0.2px;">
+                    {{ site_name }}<span style="color:#8B7BFF;">.</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td class="lv-pad lv-text" style="padding:30px 28px 26px;color:#C7D2E5;font-size:15px;line-height:1.65;">
+              {% block content %}{% endblock %}
+            </td>
+          </tr>
+          <tr>
+            <td class="lv-pad" style="padding:18px 28px 24px;border-top:1px solid #1B2740;color:#7D8AA3;font-size:12px;line-height:1.7;">
+              <p class="lv-muted" style="margin:0 0 6px;color:#7D8AA3;">
+                This is a transactional message from {{ site_name }} about your account or a request you made.
+              </p>
+              <p class="lv-muted" style="margin:0;color:#7D8AA3;">
+                Need help? Write to
+                <a href="mailto:{{ support_email }}" style="color:#8B7BFF;text-decoration:none;">{{ support_email }}</a>.
+                {% if site_url %}<br><a href="{{ site_url }}" style="color:#8B7BFF;text-decoration:none;">{{ site_url }}</a>{% endif %}
+              </p>
+            </td>
+          </tr>
+        </table>
+        <p class="lv-muted" style="max-width:600px;margin:14px auto 0;font-size:11px;color:#5C6A82;text-align:center;">
+          {{ site_name }} — {{ site_tagline }}
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

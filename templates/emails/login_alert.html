@@ -1,0 +1,15 @@
+{% extends "emails/base_email.html" %}
+{% block content %}
+<h1 class="lv-h1" style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#EDF2FF;font-weight:700;">New sign-in to your account</h1>
+<p style="margin:0 0 6px;">Hi {{ display_name }},</p>
+<p style="margin:0 0 6px;">We noticed a sign-in to your Linkvora account from a location we have not seen before.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:14px 0;background:#101A2C;border:1px solid #1B2740;border-radius:10px;">
+  <tr><td style="padding:14px 16px;font-size:13px;color:#C7D2E5;line-height:1.8;">
+    <strong class="lv-strong" style="color:#EDF2FF;">Sign-in details</strong><br>
+    Time: {{ signed_in_at }}{% if ip %}<br>IP address: {{ ip }}{% endif %}{% if device %}<br>Device: {{ device }}{% endif %}
+  </td></tr>
+</table>
+<p style="margin:0 0 6px;">If this was you, you can ignore this message. If it was not, change your password and sign out the other session right away.</p>
+{% include "emails/_button.html" with url=security_url label="Secure my account" %}
+<p style="margin:0;color:#8A97AE;font-size:13px;">Linkvora never asks for your password by email.</p>
+{% endblock %}

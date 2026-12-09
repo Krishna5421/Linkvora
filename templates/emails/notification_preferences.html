@@ -1,0 +1,9 @@
+{% extends "emails/base_email.html" %}
+{% block content %}
+<h1 class="lv-h1" style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#EDF2FF;font-weight:700;">Email notifications are now {{ state }}</h1>
+<p style="margin:0 0 6px;">Hi {{ display_name }},</p>
+<p style="margin:0 0 6px;">Email notifications are now <strong class="lv-strong" style="color:#EDF2FF;">{{ state }}</strong> for <strong class="lv-strong" style="color:#EDF2FF;">{{ email }}</strong>.</p>
+<p style="margin:0 0 6px;">You can change this at any time from your notification preferences. In-app notifications stay in the bell menu of your dashboard.</p>
+{% include "emails/_button.html" with url=preferences_url label="Open notification preferences" %}
+<p style="margin:0;color:#8A97AE;font-size:13px;">If you did not change this setting, sign in and review your account security.</p>
+{% endblock %}
