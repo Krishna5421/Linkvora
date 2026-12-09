@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+  <section class="link-state">
+    <div class="card link-state__card">
+      <div class="link-state__icon">
+        {% if status_code == 404 %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="m8.5 11 5 0"/></svg>
+        {% elif status_code == 403 %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        {% else %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        {% endif %}
+      </div>
+
+      <span class="badge {% if status_code == 403 %}badge--error{% else %}badge--warning{% endif %}">HTTP {{ status_code }}</span>
+      <h1 style="font-size:clamp(1.5rem,3vw,2rem);margin:14px 0 8px">{{ heading }}</h1>
+      <p class="muted">{{ description }}</p>
+
+      {% if link %}
+        <div class="url-box" style="margin-top:18px;text-align:left">
+          <span class="label" style="display:block;margin-bottom:4px">Short address</span>
+          <span class="mono">{{ link.public_url }}</span>
+        </div>
+      {% endif %}
+
+      <div class="cluster" style="justify-content:center;margin-top:20px">
+        <a class="btn btn--primary" href="{% url 'core:landing' %}">Create a short link</a>
+        <a class="btn btn--outline" href="{% url 'core:tools' %}">Free tools</a>
+      </div>
+
+      {% if link %}
+        <details style="margin-top:22px;text-align:left">
+          <summary style="cursor:pointer;font-size:0.82rem;color:var(--text-2)">Report this link</summary>
+          <form method="post" action="{% url 'core:report' %}" class="stack" style="margin-top:14px;--gap:10px">
+            {% csrf_token %}
+            <input type="hidden" name="alias" value="{{ link.alias }}">
+            <div class="field">
+              <label class="label" for="state-reason">Reason</label>
+              <select class="select" id="state-reason" name="reason" required>
+                <option value="">Choose a reason…</option>
+                {% for value, label in reasons %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label class="label" for="state-message">Details <span class="muted">(optional)</span></label>
+              <textarea class="textarea" id="state-message" name="message" maxlength="2000" rows="3" placeholder="What happened when you opened the link?"></textarea>
+            </div>
+            <button class="btn btn--outline btn--sm" type="submit">Send report</button>
+          </form>
+        </details>
+      {% endif %}
+
+      <div class="link-state__meta">
+        Linkvora never redirects to arbitrary destinations supplied by a visitor, and only HTTP/HTTPS links are accepted.
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

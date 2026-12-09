@@ -1,0 +1,151 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>All links</span></div>
+    <h1>All links</h1>
+    <p>Search, filter and manage every link in your workspace.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--outline btn--sm" href="{% url 'analytics:overview' %}"><i data-lucide="chart-no-axes-combined"></i> Analytics</a>
+    <a class="btn btn--primary btn--sm" href="{% url 'links:create' %}"><i data-lucide="plus"></i> Create link</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div class="chip-row" id="status-chips" role="group" aria-label="Filter by status">
+  <button class="chip is-active" type="button" data-status="">All <span class="n">{{ counts.all }}</span></button>
+  <button class="chip" type="button" data-status="active">Active <span class="n">{{ counts.active }}</span></button>
+  <button class="chip" type="button" data-status="expired">Expired <span class="n">{{ counts.expired }}</span></button>
+  <button class="chip" type="button" data-status="disabled">Disabled <span class="n">{{ counts.disabled }}</span></button>
+  <button class="chip" type="button" data-status="archived">Archived <span class="n">{{ counts.archived }}</span></button>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar__search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" id="link-search" placeholder="Search destination, alias or description…" aria-label="Search links" autocomplete="off">
+  </div>
+  <select class="select" id="link-sort" aria-label="Sort links">
+    <option value="newest">Newest first</option>
+    <option value="oldest">Oldest first</option>
+    <option value="clicks_desc">Most clicked</option>
+    <option value="clicks_asc">Least clicked</option>
+    <option value="alpha">A → Z</option>
+  </select>
+  <button class="btn btn--outline" type="button" id="toggle-filters" aria-expanded="false" aria-controls="filter-panel">
+    <i data-lucide="sliders-horizontal"></i> Filters
+  </button>
+</div>
+
+<div class="filter-panel" id="filter-panel">
+  <div class="filter-panel__grid">
+    <div class="field">
+      <label class="label" for="filter-folder">Folder</label>
+      <select class="select" id="filter-folder">
+        <option value="">All folders</option>
+        {% for folder in folders %}<option value="{{ folder.pk }}">{{ folder.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="filter-campaign">Campaign</label>
+      <select class="select" id="filter-campaign">
+        <option value="">All campaigns</option>
+        {% for campaign in campaigns %}<option value="{{ campaign.pk }}">{{ campaign.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="filter-from">Created after</label>
+      <input class="input" type="date" id="filter-from">
+    </div>
+    <div class="field">
+      <label class="label" for="filter-to">Created before</label>
+      <input class="input" type="date" id="filter-to">
+    </div>
+    <div class="field">
+      <label class="label" for="filter-extra">Link type</label>
+      <select class="select" id="filter-extra">
+        <option value="">Any type</option>
+        <option value="protected">Password protected</option>
+        <option value="custom">Custom aliases</option>
+      </select>
+    </div>
+  </div>
+  <div class="filter-panel__actions">
+    <button class="btn btn--ghost btn--sm" type="button" id="reset-filters">Reset</button>
+    <button class="btn btn--primary btn--sm" type="button" id="apply-filters">Apply filters</button>
+  </div>
+</div>
+
+<div class="table-wrap" id="links-table-wrap">
+  <table class="data-table data-table--links">
+    <thead>
+      <tr>
+        <th scope="col">Link</th>
+        <th scope="col">Short URL</th>
+        <th scope="col">Organisation</th>
+        <th scope="col">Clicks</th>
+        <th scope="col">Status</th>
+        <th scope="col">Created</th>
+        <th scope="col"><span class="sr-only">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody id="links-body">
+      {% for i in "123456" %}
+        <tr>
+          <td><div class="skeleton" style="height:16px;width:80%"></div></td>
+          <td><div class="skeleton" style="height:16px;width:70%"></div></td>
+          <td><div class="skeleton" style="height:16px;width:60%"></div></td>
+          <td><div class="skeleton" style="height:16px;width:40%"></div></td>
+          <td><div class="skeleton" style="height:16px;width:56%"></div></td>
+          <td><div class="skeleton" style="height:16px;width:64%"></div></td>
+          <td></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="mobile-cards" id="links-cards" style="padding:12px"></div>
+</div>
+
+<div class="pagination">
+  <span id="links-count">Loading links…</span>
+  <div class="pagination__buttons">
+    <button class="btn btn--outline btn--sm" type="button" id="prev-page" disabled>Previous</button>
+    <button class="btn btn--outline btn--sm" type="button" id="next-page" disabled>Next</button>
+  </div>
+</div>
+
+<div class="empty" id="links-empty" hidden style="margin-top:14px">
+  <div class="empty__icon"><i data-lucide="link-2-off"></i></div>
+  <h3>No links match this view</h3>
+  <p id="links-empty-text">Try a different search or clear your filters.</p>
+  <div class="cluster" style="justify-content:center">
+    <button class="btn btn--outline btn--sm" type="button" id="clear-view">Clear filters</button>
+    <a class="btn btn--primary btn--sm" href="{% url 'links:create' %}">Create a link</a>
+  </div>
+</div>
+
+<div class="modal" id="qr-modal" role="dialog" aria-modal="true" aria-label="QR code" aria-hidden="true">
+  <div class="modal__backdrop" data-modal-close></div>
+  <div class="modal__panel" style="max-width:420px">
+    <div class="modal__head">
+      <h3>QR code</h3>
+      <button class="modal__close" type="button" data-modal-close aria-label="Close">✕</button>
+    </div>
+    <div class="qr-result">
+      <img id="qr-image" alt="QR code">
+      <div class="form-actions" style="justify-content:center">
+        <a class="btn btn--primary btn--sm" id="qr-download" href="#" download="linkvora-qr.png">Download PNG</a>
+      </div>
+      <p class="tiny muted">Adjust colours, size and error correction in the QR studio.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/links.js' %}" defer></script>
+{% endblock %}

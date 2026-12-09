@@ -1,0 +1,145 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><a href="{% url 'links:list' %}">Links</a><span>/</span><span>Create</span></div>
+    <h1>Create a link</h1>
+    <p>Shorten a destination and configure how it behaves.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost btn--sm" href="{% url 'links:list' %}">Cancel</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<form method="post" id="create-link-form" class="dash-grid dash-grid--2" style="align-items:start" novalidate>
+  {% csrf_token %}
+
+  <div class="stack" style="--gap:16px">
+    <section class="chart-card">
+      <div class="chart-card__head">
+        <div>
+          <h2>Destination</h2>
+          <p class="muted">Only HTTP and HTTPS links are accepted.</p>
+        </div>
+      </div>
+
+      <div class="stack" style="--gap:14px">
+        <div class="field">
+          <label class="label" for="create-url">Long URL *</label>
+          <input class="input" id="create-url" name="url" type="text" inputmode="url" required
+                 placeholder="https://example.com/campaign/landing-page" value="{{ form_data.url|default:'' }}">
+          <p class="hint">We strip credentials, reject private network addresses and normalise the path.</p>
+        </div>
+
+        <div class="field">
+          <label class="label" for="create-alias">Custom alias <span class="muted">(optional)</span></label>
+          <div class="input-group">
+            <span class="alias-row__prefix">{{ request.get_host }}/</span>
+            <input class="input" id="create-alias" name="alias" type="text" maxlength="40"
+                   placeholder="spring-launch" autocomplete="off" value="{{ form_data.alias|default:'' }}">
+          </div>
+          <p class="hint" id="create-alias-hint">3–40 characters: letters, numbers, hyphens and underscores. Leave blank for a random alias.</p>
+        </div>
+
+        <div class="field">
+          <label class="label" for="create-description">Description <span class="muted">(optional)</span></label>
+          <input class="input" id="create-description" name="description" type="text" maxlength="300"
+                 placeholder="Spring launch — newsletter traffic" value="{{ form_data.description|default:'' }}">
+        </div>
+      </div>
+    </section>
+
+    <section class="chart-card">
+      <div class="chart-card__head">
+        <div>
+          <h2>Protection</h2>
+          <p class="muted">Optional password and expiration.</p>
+        </div>
+      </div>
+
+      <div class="stack" style="--gap:14px">
+        <div class="field">
+          <label class="label" for="create-password">Password <span class="muted">(optional)</span></label>
+          <div class="input-wrap input-wrap--password">
+            <input class="input" id="create-password" name="password" type="password" autocomplete="new-password"
+                   placeholder="Leave blank for an open link" minlength="4">
+            <button class="password-toggle" type="button" aria-label="Show password">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <p class="hint">Stored as a hash. Visitors must enter it once per session.</p>
+        </div>
+
+        <div class="field">
+          <label class="label" for="create-expires">Expiration <span class="muted">(optional)</span></label>
+          <input class="input" id="create-expires" name="expires_at" type="datetime-local" value="{{ form_data.expires_at|default:'' }}">
+          <p class="hint">After this moment the link shows an “expired” page and returns HTTP 410.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="stack" style="--gap:16px">
+    <section class="chart-card">
+      <div class="chart-card__head">
+        <div>
+          <h2>Organisation</h2>
+          <p class="muted">Group links into folders and campaigns.</p>
+        </div>
+      </div>
+
+      <div class="stack" style="--gap:14px">
+        <div class="field">
+          <label class="label" for="create-folder">Folder</label>
+          <select class="select" id="create-folder" name="folder">
+            <option value="">No folder (Unfiled)</option>
+            {% for folder in folders %}
+              <option value="{{ folder.pk }}" {% if form_data.folder == folder.pk|stringformat:"s" %}selected{% endif %}>{{ folder.name }}</option>
+            {% endfor %}
+          </select>
+          <a class="tiny" href="{% url 'folders:index' %}" style="color:var(--accent-2);font-weight:600">Manage folders →</a>
+        </div>
+
+        <div class="field">
+          <label class="label" for="create-campaign">Campaign</label>
+          <select class="select" id="create-campaign" name="campaign">
+            <option value="">No campaign</option>
+            {% for campaign in campaigns %}
+              <option value="{{ campaign.pk }}" {% if form_data.campaign == campaign.pk|stringformat:"s" %}selected{% endif %}>{{ campaign.name }}</option>
+            {% endfor %}
+          </select>
+          <a class="tiny" href="{% url 'campaigns:index' %}" style="color:var(--accent-2);font-weight:600">Manage campaigns →</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="chart-card">
+      <div class="chart-card__head"><div><h2>Publish</h2></div></div>
+      <p class="small muted" style="margin-bottom:14px">Your link is live as soon as it's created. You can edit or archive it at any time.</p>
+      <div class="stack" style="--gap:10px">
+        <button class="btn btn--primary btn--block" type="submit" id="create-submit">
+          <i data-lucide="zap"></i> Create link
+        </button>
+        <a class="btn btn--outline btn--block" href="{% url 'links:list' %}">Back to all links</a>
+      </div>
+    </section>
+
+    <div class="card" style="background:var(--accent-soft);border-color:var(--border-accent)">
+      <span class="eyebrow">Good to know</span>
+      <ul class="status-list" style="margin-top:12px">
+        <li class="status-item"><span class="dot"></span> Custom aliases are reserved once created.</li>
+        <li class="status-item"><span class="dot"></span> Folder deletion never deletes your links.</li>
+        <li class="status-item"><span class="dot"></span> Analytics start from the first click.</li>
+      </ul>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/create.js' %}" defer></script>
+{% endblock %}

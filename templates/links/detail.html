@@ -1,0 +1,239 @@
+{% extends "dashboard/base.html" %}
+{% load static humanize %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><a href="{% url 'links:list' %}">Links</a><span>/</span><span>/{{ link.alias }}/</span></div>
+    <h1 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      {{ link.description|default:link.alias }}
+      <span class="badge {% if link.effective_status == 'active' %}badge--active{% elif link.effective_status == 'disabled' %}badge--error{% elif link.effective_status == 'expired' %}badge--warning{% else %}badge--archived{% endif %} badge--dot">{{ link.status_label }}</span>
+    </h1>
+    <p class="mono small">{{ short_url }}</p>
+  </div>
+  <div class="page-head__actions">
+    <button class="btn btn--outline btn--sm" type="button" data-copy="{{ short_url }}">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+      Copy
+    </button>
+    <a class="btn btn--outline btn--sm" href="{{ short_url }}" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg>
+      Open
+    </a>
+    <button class="btn btn--primary btn--sm" type="button" data-modal-open="#edit-modal">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      Edit link
+    </button>
+    <a class="btn btn--ghost btn--sm" href="{% url 'analytics:link' link.alias %}">Analytics</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div id="link-detail" data-id="{{ link.pk }}" data-alias="{{ link.alias }}" data-short-url="{{ short_url }}" data-status="{{ link.status }}" data-expired="{% if link.is_expired %}1{% else %}0{% endif %}">
+  <div class="detail-grid">
+    <div class="stack" style="--gap:16px">
+      <section class="chart-card">
+        <div class="chart-card__head">
+          <div><h2>Destinations</h2><p class="muted">Where this link points and how it appears.</p></div>
+        </div>
+
+        <div class="stack" style="--gap:12px">
+          <div>
+            <span class="label">Short URL</span>
+            <div class="result-url" style="margin-top:6px">
+              <a href="{{ short_url }}" target="_blank" rel="noopener">{{ short_url }}</a>
+              <button class="btn btn--sm btn--outline" type="button" data-copy="{{ short_url }}">Copy</button>
+            </div>
+          </div>
+          <div>
+            <span class="label">Destination</span>
+            <div class="url-box" style="margin-top:6px">{{ link.original_url }}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-card__head">
+          <div><h2>Performance</h2><p class="muted">Since {{ link.created_at|date:"d M Y" }}</p></div>
+          <a class="btn btn--ghost btn--sm" href="{% url 'analytics:link' link.alias %}">Full analytics</a>
+        </div>
+
+        <div class="stat-inline">
+          <div><strong data-count="{{ stats.total }}">{{ stats.total|intcomma }}</strong><span>Total clicks</span></div>
+          <div><strong data-count="{{ stats.unique }}">{{ stats.unique|intcomma }}</strong><span>Est. visitors</span></div>
+          <div><strong data-count="{{ stats.last_30 }}">{{ stats.last_30|intcomma }}</strong><span>Last 30 days</span></div>
+        </div>
+
+        {% if distribution %}
+          <div class="stack" style="--gap:8px;margin-top:16px">
+            {% for row in distribution %}
+              <div class="cluster" style="justify-content:space-between;font-size:0.8rem">
+                <span class="muted">{{ row.device|capfirst }}</span>
+                <span class="strong">{{ row.total }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-card__head">
+          <div><h2>Recent clicks</h2><p class="muted">Latest {{ recent_clicks|length }} recorded events</p></div>
+        </div>
+
+        {% if recent_clicks %}
+          <div>
+            {% for click in recent_clicks %}
+              <div class="click-row">
+                <span class="click-row__icon"><i data-lucide="{% if click.device == 'mobile' %}smartphone{% elif click.device == 'tablet' %}tablet{% else %}monitor{% endif %}"></i></span>
+                <div class="click-row__main">
+                  <strong>{{ click.browser }} on {{ click.os }}</strong>
+                  <div class="tiny muted">{{ click.referrer }}</div>
+                </div>
+                <span class="click-row__time">{{ click.clicked_at|timesince }} ago</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty" style="padding:26px 16px">
+            <p class="small muted" style="margin:0">No clicks yet. Share the short link to start collecting data.</p>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="stack" style="--gap:16px">
+      <section class="chart-card">
+        <div class="chart-card__head"><div><h2>QR code</h2><p class="muted">Scan or download</p></div></div>
+        {% if qr_codes %}
+          {% with qr=qr_codes.0 %}
+            <img class="qr-thumb" src="/qr/{{ qr.pk }}/image.png" alt="QR code for {{ short_url }}" width="240" height="240">
+            <div class="cluster" style="margin-top:10px">
+              <a class="btn btn--outline btn--sm" href="/qr/{{ qr.pk }}/download/?format=png">PNG</a>
+              <a class="btn btn--outline btn--sm" href="/qr/{{ qr.pk }}/download/?format=svg">SVG</a>
+              <a class="btn btn--ghost btn--sm" href="{% url 'qrcodes:manager' %}">Manage</a>
+            </div>
+          {% endwith %}
+        {% else %}
+          <div class="empty" style="padding:22px 12px">
+            <p class="small muted">No QR code for this link yet.</p>
+            <button class="btn btn--primary btn--sm" type="button" id="create-qr" style="margin-top:10px">Generate QR code</button>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-card__head"><div><h2>Settings</h2></div></div>
+        <dl class="info-list">
+          <div class="info-row"><dt>Status</dt><dd>{{ link.status_label }}</dd></div>
+          <div class="info-row"><dt>Alias</dt><dd class="mono">/{{ link.alias }}/{% if link.is_custom_alias %} <span class="badge badge--accent" style="margin-left:4px">Custom</span>{% endif %}</dd></div>
+          <div class="info-row"><dt>Created</dt><dd>{{ link.created_at|date:"d M Y, H:i" }}</dd></div>
+          <div class="info-row"><dt>Expires</dt><dd>{% if link.expires_at %}{{ link.expires_at|date:"d M Y, H:i" }}{% else %}Never{% endif %}</dd></div>
+          <div class="info-row"><dt>Password</dt><dd>{% if link.has_password %}<span class="badge badge--active">Protected</span>{% else %}None{% endif %}</dd></div>
+          <div class="info-row"><dt>Folder</dt><dd>{{ link.folder.name|default:"Unfiled" }}</dd></div>
+          <div class="info-row"><dt>Campaign</dt><dd>{{ link.campaign.name|default:"—" }}</dd></div>
+          <div class="info-row"><dt>Last click</dt><dd>{{ link.last_clicked_at|timesince|default:"—" }}{% if link.last_clicked_at %} ago{% endif %}</dd></div>
+        </dl>
+        <div class="stack" style="--gap:8px;margin-top:14px">
+          <button class="btn btn--outline btn--block btn--sm" type="button" id="duplicate-link">Duplicate link</button>
+          {% if link.status == 'archived' %}
+            <button class="btn btn--primary btn--block btn--sm" type="button" id="restore-link">Restore link</button>
+          {% else %}
+            <a class="btn btn--outline btn--block btn--sm" href="{% url 'analytics:link' link.alias %}">View analytics</a>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="chart-card" style="border-color:rgba(240,93,114,.28)">
+        <div class="chart-card__head"><div><h2 style="color:var(--error)">Danger zone</h2><p class="muted">These actions affect the live link.</p></div></div>
+        <div class="stack" style="--gap:8px">
+          {% if link.status != 'archived' %}
+            <button class="btn btn--outline btn--block btn--sm" type="button" id="archive-link">Archive link</button>
+          {% endif %}
+          <button class="btn btn--danger btn--block btn--sm" type="button" id="delete-link">Delete permanently</button>
+          <p class="tiny muted">Deleting removes the link and all of its click history. Archiving keeps the data and stops redirects.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="modal" id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-title" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__panel">
+      <div class="modal__head">
+        <div><h3 id="edit-title">Edit link</h3><p class="tiny muted" style="margin-top:4px">Changes apply immediately.</p></div>
+        <button class="modal__close" type="button" data-modal-close aria-label="Close">✕</button>
+      </div>
+
+      <form id="edit-link-form" class="stack" style="--gap:14px" novalidate>
+        <div class="field">
+          <label class="label" for="edit-url">Destination URL</label>
+          <input class="input" id="edit-url" type="text" value="{{ link.original_url }}" required>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label class="label" for="edit-alias">Alias</label>
+            <input class="input" id="edit-alias" type="text" maxlength="40" value="{{ link.alias }}">
+          </div>
+          <div class="field">
+            <label class="label" for="edit-status">Status</label>
+            <select class="select" id="edit-status">
+              <option value="active" {% if link.status == 'active' %}selected{% endif %}>Active</option>
+              <option value="disabled" {% if link.status == 'disabled' %}selected{% endif %}>Disabled</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="edit-description">Description</label>
+          <input class="input" id="edit-description" type="text" maxlength="300" value="{{ link.description }}">
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label class="label" for="edit-expires">Expiration</label>
+            <input class="input" id="edit-expires" type="datetime-local" value="{{ link.expires_at|date:'Y-m-d\TH:i' }}">
+          </div>
+          <div class="field">
+            <label class="label" for="edit-folder">Folder</label>
+            <select class="select" id="edit-folder">
+              <option value="">Unfiled</option>
+              {% for folder in folders %}
+                <option value="{{ folder.pk }}" {% if link.folder_id == folder.pk %}selected{% endif %}>{{ folder.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label class="label" for="edit-campaign">Campaign</label>
+            <select class="select" id="edit-campaign">
+              <option value="">No campaign</option>
+              {% for campaign in campaigns %}
+                <option value="{{ campaign.pk }}" {% if link.campaign_id == campaign.pk %}selected{% endif %}>{{ campaign.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="edit-password">{% if link.has_password %}Replace password{% else %}Add password{% endif %}</label>
+            <input class="input" id="edit-password" type="password" autocomplete="new-password" placeholder="Leave blank to keep unchanged" minlength="4">
+          </div>
+        </div>
+        {% if link.has_password %}
+          <label class="checkbox"><input type="checkbox" id="edit-remove-password"><span>Remove password protection</span></label>
+        {% endif %}
+
+        <p class="error-text" id="edit-error" role="alert" hidden><span></span></p>
+
+        <div class="modal__footer">
+          <button class="btn btn--outline" type="button" data-modal-close>Cancel</button>
+          <button class="btn btn--primary" type="submit" id="edit-submit">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/detail.js' %}" defer></script>
+{% endblock %}
