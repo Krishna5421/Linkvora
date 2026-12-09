@@ -1319,15 +1319,20 @@ p {
   opacity: 1;
 }
 
+/* The overlay owns two layers: the blurred backdrop (0) and the dialog (1).
+   Stating the order keeps the dialog above the blur even when backdrop-filter
+   promotes the backdrop to its own composited layer. */
 .modal__backdrop {
   position: absolute;
   inset: 0;
+  z-index: 0;
   background: rgba(4, 8, 18, 0.62);
   backdrop-filter: blur(6px);
 }
 
 .modal__panel {
   position: relative;
+  z-index: 1;
   width: min(560px, 100%);
   max-height: min(88vh, 860px);
   overflow-y: auto;

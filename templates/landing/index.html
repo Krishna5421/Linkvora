@@ -388,7 +388,11 @@
     </div>
   </div>
 </section>
+{% endblock %}
 
+{# Dialogs render as direct children of <body>. Inside <main> they are trapped in
+   its stacking context and the sticky header paints over them. #}
+{% block modals %}
 <div class="modal" id="link-result" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-hidden="true">
   <div class="modal__backdrop" data-modal-close></div>
   <div class="modal__panel">
