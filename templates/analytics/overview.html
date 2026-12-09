@@ -1,0 +1,143 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Analytics</span></div>
+    <h1>Analytics</h1>
+    <p>Clicks, devices, browsers and referrers across your workspace.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--outline btn--sm" id="export-link" href="{% url 'analytics:export' %}?range=7d">
+      <i data-lucide="download"></i> Export CSV
+    </a>
+    <a class="btn btn--primary btn--sm" href="{% url 'links:create' %}"><i data-lucide="plus"></i> Create link</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div id="analytics-root" data-mode="overview">
+  <div class="toolbar" style="margin-bottom:16px">
+    <div class="range-bar" role="group" aria-label="Date range" id="range-bar">
+      <button type="button" data-range="24h">24h</button>
+      <button type="button" data-range="7d" class="is-active">7 days</button>
+      <button type="button" data-range="30d">30 days</button>
+      <button type="button" data-range="90d">90 days</button>
+      <button type="button" data-range="custom">Custom</button>
+    </div>
+    <span class="tiny muted" id="range-label">Last 7 days</span>
+  </div>
+
+  <div class="custom-range" id="custom-range" hidden style="margin-bottom:16px">
+    <div class="field" style="gap:4px">
+      <label class="label" for="range-start">From</label>
+      <input class="input" type="date" id="range-start">
+    </div>
+    <div class="field" style="gap:4px">
+      <label class="label" for="range-end">To</label>
+      <input class="input" type="date" id="range-end">
+    </div>
+    <button class="btn btn--primary btn--sm" type="button" id="apply-range">Apply range</button>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="mouse-pointer-click"></i> Clicks</div>
+      <div class="kpi__value" id="kpi-clicks">0</div>
+      <div class="kpi__foot"><span id="kpi-change">—</span> vs previous period</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="users"></i> Est. unique visitors</div>
+      <div class="kpi__value" id="kpi-visitors">0</div>
+      <div class="kpi__foot">Salted pseudonym estimate</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="divide"></i> Avg clicks / link</div>
+      <div class="kpi__value" id="kpi-avg">0</div>
+      <div class="kpi__foot">Across all your links</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__top"><i data-lucide="activity"></i> Active links</div>
+      <div class="kpi__value" id="kpi-active">0</div>
+      <div class="kpi__foot"><span id="kpi-expired">0</span> expired</div>
+    </div>
+  </div>
+
+  <section class="chart-card" style="margin-bottom:16px">
+    <div class="chart-card__head">
+      <div>
+        <h2>Click activity</h2>
+        <p class="muted">Clicks and estimated unique visitors</p>
+      </div>
+    </div>
+    <div class="chart-holder" style="height:300px" id="trend-holder">
+      <canvas id="trend-chart" role="img" aria-label="Click activity over time"></canvas>
+    </div>
+    <div class="chart-empty" id="trend-empty" hidden>No clicks in this range yet.</div>
+  </section>
+
+  <div class="dash-grid dash-grid--3" style="margin-bottom:16px">
+    <section class="chart-card">
+      <div class="chart-card__head"><div><h2>Devices</h2><p class="muted">Desktop, mobile, tablet</p></div></div>
+      <div class="chart-holder chart-holder--donut" id="devices-holder">
+        <canvas id="devices-chart" role="img" aria-label="Devices"></canvas>
+      </div>
+      <div class="chart-empty" id="devices-empty" hidden>No device data.</div>
+    </section>
+
+    <section class="chart-card">
+      <div class="chart-card__head"><div><h2>Browsers</h2><p class="muted">Top browser families</p></div></div>
+      <div class="chart-holder chart-holder--donut" id="browsers-holder">
+        <canvas id="browsers-chart" role="img" aria-label="Browsers"></canvas>
+      </div>
+      <div class="chart-empty" id="browsers-empty" hidden>No browser data.</div>
+    </section>
+
+    <section class="chart-card">
+      <div class="chart-card__head"><div><h2>Referrers</h2><p class="muted">Where clicks came from</p></div></div>
+      <div class="chart-holder chart-holder--donut" id="referrers-holder">
+        <canvas id="referrers-chart" role="img" aria-label="Referrers"></canvas>
+      </div>
+      <div class="chart-empty" id="referrers-empty" hidden>No referrer data.</div>
+    </section>
+  </div>
+
+  <div class="dash-grid dash-grid--equal" id="performance">
+    <section class="chart-card">
+      <div class="chart-card__head">
+        <div><h2>Top links</h2><p class="muted">In the selected range</p></div>
+      </div>
+      <div class="chart-holder" id="top-holder">
+        <canvas id="top-chart" role="img" aria-label="Top links"></canvas>
+      </div>
+      <div class="chart-empty" id="top-empty" hidden>Create and share links to see performance.</div>
+    </section>
+
+    <section class="chart-card">
+      <div class="chart-card__head">
+        <div><h2>Hourly activity</h2><p class="muted">Clicks by hour of day</p></div>
+      </div>
+      <div class="chart-holder" id="hourly-holder">
+        <canvas id="hourly-chart" role="img" aria-label="Hourly activity"></canvas>
+      </div>
+      <div class="chart-empty" id="hourly-empty" hidden>No hourly data.</div>
+    </section>
+  </div>
+
+  <div class="alert alert--info" style="margin-top:16px">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <span id="unique-note">
+      Unique visitors are an estimate: distinct salted, non-reversible visitor pseudonyms within the range.
+      Crawler traffic is filtered with user-agent heuristics, which is imperfect. Linkvora does not collect country or city data.
+    </span>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="{% static 'js/charts.js' %}" defer></script>
+  <script src="{% static 'js/analytics.js' %}" defer></script>
+{% endblock %}
