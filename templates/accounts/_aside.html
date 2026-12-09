@@ -1,0 +1,32 @@
+{% load static %}
+<aside class="auth__aside" aria-hidden="true">
+  <span class="floating-orb" style="width:190px;height:190px;background:var(--accent);top:-50px;right:-40px;opacity:.28"></span>
+  <span class="floating-orb" style="width:130px;height:130px;background:var(--accent-2);bottom:40px;left:-36px;animation-delay:-4s;opacity:.3"></span>
+  <span class="floating-orb" style="width:70px;height:70px;background:var(--accent-2);top:40%;right:14%;animation-delay:-7s;opacity:.35"></span>
+
+  <div>
+    <img class="auth__logo" src="{% static 'img/linkvora-logo.webp' %}" width="54" height="50" alt="Linkvora" decoding="async">
+    <span class="badge badge--accent">Linkvora platform</span>
+    <h2 style="margin-top:18px">Long Links.<br><span class="text-gradient">Short Stories.</span></h2>
+    <p class="small" style="margin-top:10px;max-width:30ch">
+      Shorten, organise and understand every link — with QR codes, campaigns and analytics in one place.
+    </p>
+  </div>
+
+  <ul class="auth__points">
+    <li class="auth__point">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      Guest links import automatically when you register
+    </li>
+    <li class="auth__point">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      Privacy-first analytics — no geographic tracking
+    </li>
+    <li class="auth__point">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      No billing, no credit card, no paywalls
+    </li>
+  </ul>
+
+  <p class="tiny" style="color:var(--text-3)">Built with Django · PostgreSQL · vanilla JavaScript</p>
+</aside>

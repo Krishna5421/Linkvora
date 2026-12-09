@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container">
+  <div class="auth">
+    {% include "accounts/_aside.html" %}
+
+    <div class="auth__card">
+      <div class="auth__head">
+        <span class="eyebrow">Get started free</span>
+        <h1>Create your account</h1>
+        <p class="muted">Keep every link, click and campaign in one place.</p>
+      </div>
+
+      <form method="post" class="stack" novalidate id="register-form" style="--gap:14px">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="form-error" role="alert">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+            <span>{{ form.non_field_errors.0 }}</span>
+          </div>
+        {% endif %}
+
+        <div class="field">
+          <label class="label" for="{{ form.full_name.id_for_label }}">Full name</label>
+          {{ form.full_name }}
+          {% for error in form.full_name.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="field">
+          <label class="label" for="{{ form.username.id_for_label }}">Username</label>
+          {{ form.username }}
+          <p class="hint" id="username-hint">3–30 letters, numbers or underscores. Used for your <span class="mono">/@username</span> bio page.</p>
+          {% for error in form.username.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="field">
+          <label class="label" for="{{ form.email.id_for_label }}">Email</label>
+          {{ form.email }}
+          {% for error in form.email.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="field">
+          <label class="label" for="{{ form.password1.id_for_label }}">Password</label>
+          <div class="input-wrap input-wrap--password">
+            {{ form.password1 }}
+            <button class="password-toggle" type="button" aria-label="Show password">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="strength" id="password-strength" data-score="0" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <p class="hint" id="password-hint">Use at least 8 characters, mixing words and numbers.</p>
+          {% for error in form.password1.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="field">
+          <label class="label" for="{{ form.password2.id_for_label }}">Confirm password</label>
+          <div class="input-wrap input-wrap--password">
+            {{ form.password2 }}
+            <button class="password-toggle" type="button" aria-label="Show password">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          {% for error in form.password2.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="field">
+          <label class="checkbox">
+            {{ form.terms }}
+            <span>I agree to the <a href="{% url 'core:terms' %}" style="color:var(--accent-2)">Terms of Service</a> and <a href="{% url 'core:privacy' %}" style="color:var(--accent-2)">Privacy Policy</a></span>
+          </label>
+          {% for error in form.terms.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        </div>
+
+        <button class="btn btn--primary btn--block btn--lg" type="submit" id="register-submit">Create account</button>
+      </form>
+
+      <p class="auth__foot">
+        Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/auth.js' %}" defer></script>
+{% endblock %}

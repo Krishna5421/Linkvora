@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container">
+  <div class="auth">
+    {% include "accounts/_aside.html" %}
+
+    <div class="auth__card">
+      <div class="auth__head">
+        <span class="eyebrow">Welcome back</span>
+        <h1>Sign in to Linkvora</h1>
+        <p class="muted">Your links, campaigns and analytics are waiting.</p>
+      </div>
+
+      <form method="post" class="stack" novalidate id="login-form" style="--gap:14px">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+
+        {% if form.non_field_errors %}
+          <div class="form-error" role="alert">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+            <span>{{ form.non_field_errors.0 }}</span>
+          </div>
+        {% endif %}
+
+        <div class="field">
+          <label class="label" for="{{ form.identifier.id_for_label }}">Email or username</label>
+          {{ form.identifier }}
+          {% for error in form.identifier.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="field">
+          <div class="cluster" style="justify-content:space-between">
+            <label class="label" for="{{ form.password.id_for_label }}">Password</label>
+            <a class="tiny" href="{% url 'accounts:password_reset' %}" style="color:var(--accent-2);font-weight:600">Forgot password?</a>
+          </div>
+          <div class="input-wrap input-wrap--password">
+            {{ form.password }}
+            <button class="password-toggle" type="button" aria-label="Show password">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          {% for error in form.password.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        </div>
+
+        <label class="checkbox">
+          {{ form.remember }}
+          <span>Keep me signed in on this device</span>
+        </label>
+
+        <button class="btn btn--primary btn--block btn--lg" type="submit" id="login-submit">Sign in</button>
+      </form>
+
+      <p class="auth__foot">
+        New to Linkvora? <a href="{% url 'accounts:register' %}">Create a free account</a>
+      </p>
+      <p class="tiny muted center" style="margin-top:12px">
+        By signing in you agree to the <a href="{% url 'core:terms' %}" style="color:var(--text-2)">terms</a>
+        and <a href="{% url 'core:privacy' %}" style="color:var(--text-2)">privacy policy</a>.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/auth.js' %}" defer></script>
+{% endblock %}

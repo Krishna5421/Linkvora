@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+  <div class="auth" style="grid-template-columns:1fr;max-width:560px;margin-inline:auto">
+    <div class="auth__card" style="text-align:center">
+      <span class="eyebrow" style="justify-content:center">Account deleted</span>
+      <h1 style="font-size:1.7rem;margin:12px 0 10px">Your account is gone</h1>
+      <p class="muted">
+        Your profile, links, QR codes, folders, campaigns, API keys and analytics have been deleted.
+        Any short links you created no longer redirect.
+      </p>
+      <div class="cluster" style="justify-content:center;margin-top:22px">
+        <a class="btn btn--primary" href="{% url 'core:landing' %}">Back to home</a>
+        <a class="btn btn--outline" href="{% url 'accounts:register' %}">Create a new account</a>
+      </div>
+      <p class="tiny muted" style="margin-top:18px">Thanks for trying Linkvora.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
