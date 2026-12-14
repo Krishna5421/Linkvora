@@ -19,7 +19,6 @@ from apps.core.utils import (
     referrer_label,
     visitor_hash,
 )
-from apps.developers.services import dispatch_event
 from apps.notifications.helpers import notify
 
 from .models import ShortLink
@@ -85,20 +84,6 @@ def _record_click(request, link: ShortLink) -> None:
                     f"First click on /{link.alias}/",
                     referrer_label(request),
                     f"/analytics/link/{link.alias}/",
-                )
-            if link.owner_id:
-                dispatch_event(
-                    link.owner,
-                    "link.clicked",
-                    {
-                        "alias": link.alias,
-                        "short_url": link.public_url,
-                        "destination": link.original_url,
-                        "clicks": link.clicks_count + 1,
-                        "referrer": referrer_label(request),
-                        "device": info["device"],
-                    },
-                    background=True,
                 )
     except Exception:  # pragma: no cover - analytics must never block a redirect
         logger.exception("Failed to record click for %s", link.alias)

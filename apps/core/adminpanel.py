@@ -11,7 +11,6 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.analytics.models import ClickEvent
-from apps.developers.models import APIKey, Webhook, WebhookDelivery
 from apps.links.models import ShortLink
 from apps.notifications.helpers import notify
 
@@ -47,7 +46,6 @@ def dashboard(request):
         "clicks_week": ClickEvent.objects.filter(is_bot=False, clicked_at__gte=week_ago).count(),
         "reports": ReportedLink.objects.filter(status__in=["new", "reviewing"]).count(),
         "disabled": ShortLink.objects.filter(status="disabled").count(),
-        "webhook_failures": WebhookDelivery.objects.filter(success=False).count(),
     }
 
     context = {
@@ -265,30 +263,6 @@ def domains(request):
             "rows": rows,
             "page_title": "Suspicious domains — Linkvora admin",
             "admin_section": "domains",
-        },
-    )
-
-
-@_staff_required
-@require_GET
-def api_usage(request):
-    keys = APIKey.objects.select_related("user").order_by("-request_count")[:50]
-    deliveries = WebhookDelivery.objects.select_related("webhook").order_by("-created_at")[:25]
-    totals = {
-        "keys": APIKey.objects.filter(is_active=True).count(),
-        "requests": APIKey.objects.aggregate(total=Sum("request_count"))["total"] or 0,
-        "webhooks": Webhook.objects.filter(is_active=True).count(),
-        "failures": WebhookDelivery.objects.filter(success=False).count(),
-    }
-    return render(
-        request,
-        "adminpanel/api_usage.html",
-        {
-            "keys": keys,
-            "deliveries": deliveries,
-            "totals": totals,
-            "page_title": "API usage — Linkvora admin",
-            "admin_section": "api",
         },
     )
 

@@ -53,8 +53,6 @@ class Activity(models.Model):
     CAMPAIGN_CREATED = "campaign_created"
     FOLDER_CREATED = "folder_created"
     BIO_UPDATED = "bio_updated"
-    API_KEY_CREATED = "api_key_created"
-    WEBHOOK_FAILED = "webhook_failed"
     SECURITY = "security"
 
     KINDS = [
@@ -67,8 +65,6 @@ class Activity(models.Model):
         (CAMPAIGN_CREATED, "Campaign created"),
         (FOLDER_CREATED, "Folder created"),
         (BIO_UPDATED, "Bio page updated"),
-        (API_KEY_CREATED, "API key created"),
-        (WEBHOOK_FAILED, "Webhook delivery failed"),
         (SECURITY, "Security event"),
     ]
 

@@ -79,7 +79,6 @@ INSTALLED_APPS = [
     "apps.utm",
     "apps.biopages",
     "apps.notifications",
-    "apps.developers",
 ]
 
 MIDDLEWARE = [
@@ -271,7 +270,6 @@ HEALTH_CHECK_TOKEN = env("HEALTH_CHECK_TOKEN")
 # ---------------------------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "apps.developers.authentication.APIKeyAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
@@ -293,15 +291,11 @@ ANALYTICS_RETENTION_DAYS = int(env("ANALYTICS_RETENTION_DAYS", "365"))
 RATE_LIMITS = {
     "shorten_guest": int(env("RATE_LIMIT_GUEST_SHORTEN", "20")),
     "shorten_user": int(env("RATE_LIMIT_USER_SHORTEN", "120")),
-    "api_key": int(env("RATE_LIMIT_API_KEY", "600")),
     "login": int(env("RATE_LIMIT_LOGIN", "10")),
     "report": int(env("RATE_LIMIT_REPORT", "5")),
     "password_gate": int(env("RATE_LIMIT_PASSWORD_GATE", "12")),
 }
 RATE_WINDOW_SECONDS = int(env("RATE_WINDOW_SECONDS", "3600"))
-
-WEBHOOK_TIMEOUT_SECONDS = 5
-WEBHOOK_MAX_RETRIES = 3
 
 # ---------------------------------------------------------------------------
 # Security hardening

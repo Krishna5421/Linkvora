@@ -16,7 +16,6 @@ urlpatterns = [
     path("", include("apps.qrcodes.urls")),
     path("", include("apps.utm.urls")),
     path("", include("apps.biopages.urls")),
-    path("", include("apps.developers.urls")),
     path("", include("apps.notifications.urls")),
     # JSON API
     path("api/", include("apps.links.api_urls")),
@@ -26,7 +25,6 @@ urlpatterns = [
     path("api/", include("apps.qrcodes.api_urls")),
     path("api/", include("apps.biopages.api_urls")),
     path("api/", include("apps.notifications.api_urls")),
-    path("api/", include("apps.developers.api_urls")),
     path("api/", include("apps.accounts.api_urls")),
     # Django admin
     path("django-admin/", admin.site.urls),

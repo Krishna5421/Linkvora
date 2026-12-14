@@ -119,35 +119,6 @@ def normalize_url(raw: str, *, block_private: bool = True) -> str:
     return normalized
 
 
-def is_safe_public_host(host: str) -> bool:
-    """Used by webhooks: resolves DNS and rejects internal/private targets."""
-    import socket
-
-    host = (host or "").strip().lower().rstrip(".")
-    if not host or _blocked_host(host):
-        return False
-    try:
-        infos = socket.getaddrinfo(host, None)
-    except (socket.gaierror, UnicodeError):
-        return False
-    for info in infos:
-        address = info[4][0]
-        try:
-            ip = ipaddress.ip_address(address)
-        except ValueError:
-            return False
-        if (
-            ip.is_private
-            or ip.is_loopback
-            or ip.is_link_local
-            or ip.is_reserved
-            or ip.is_multicast
-            or ip.is_unspecified
-        ):
-            return False
-    return True
-
-
 def generate_alias(length: int | None = None) -> str:
     length = length or settings.LINK_ALIAS_LENGTH
     return "".join(secrets.choice(BASE62) for _ in range(length))

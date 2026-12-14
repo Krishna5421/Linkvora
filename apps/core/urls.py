@@ -23,7 +23,6 @@ urlpatterns = [
     path("admin-panel/reports/", adminpanel.reports, name="admin_reports"),
     path("admin-panel/reports/<int:report_id>/action/", adminpanel.report_action, name="admin_report_action"),
     path("admin-panel/domains/", adminpanel.domains, name="admin_domains"),
-    path("admin-panel/api-usage/", adminpanel.api_usage, name="admin_api_usage"),
     path("admin-panel/activity/", adminpanel.activity, name="admin_activity"),
     path("admin-panel/audit/", adminpanel.audit, name="admin_audit"),
 ]

@@ -10,8 +10,6 @@ class Notification(models.Model):
         ("expiry_soon", "Expiration approaching"),
         ("expired", "Link expired"),
         ("campaign", "Campaign activity"),
-        ("api_key", "API key"),
-        ("webhook_failure", "Webhook delivery failure"),
         ("security", "Account security"),
         ("system", "System"),
     ]

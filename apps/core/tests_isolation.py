@@ -10,8 +10,6 @@ from django.test import TestCase
 from apps.analytics.models import ClickEvent
 from apps.biopages.models import BioLink, BioPage
 from apps.campaigns.models import Campaign
-from apps.developers.authentication import generate_api_key
-from apps.developers.models import APIKey, Webhook
 from apps.folders.models import Folder
 from apps.links.models import ShortLink
 from apps.notifications.models import Notification
@@ -49,17 +47,6 @@ class CrossAccountIsolationTests(TestCase):
             link=self.alice_link,
             name="Alice QR",
             target_url="https://example.com/alice",
-        )
-        raw, prefix, hashed = generate_api_key()
-        self.alice_key = APIKey.objects.create(
-            user=self.alice, name="Alice key", prefix=prefix, hashed_key=hashed
-        )
-        self.alice_hook = Webhook.objects.create(
-            user=self.alice,
-            name="Alice hook",
-            url="https://example.com/hook",
-            secret="whsec_isolations",
-            events=["link.created"],
         )
         self.alice_notification = Notification.objects.create(
             user=self.alice, title="Alice notification"
@@ -162,25 +149,6 @@ class CrossAccountIsolationTests(TestCase):
         )
         self.assertEqual(response.status_code, 404)
         self.assertFalse(QRCode.objects.filter(name="Stolen QR").exists())
-
-    # -- developer resources ----------------------------------------------
-    def test_api_keys_are_scoped(self):
-        self.assertEqual(
-            self.client.delete(f"/api/keys/{self.alice_key.pk}/").status_code, 404
-        )
-        self.alice_key.refresh_from_db()
-        self.assertTrue(self.alice_key.is_active)
-        self.assertEqual(self.client.get("/api/keys/").json()["data"]["items"], [])
-
-    def test_webhooks_are_scoped(self):
-        url = f"/api/webhooks/{self.alice_hook.pk}/"
-        self.assertEqual(self.client.get(url).status_code, 404)
-        self.assertEqual(
-            self.client.patch(url, {"name": "Stolen"}, content_type="application/json").status_code,
-            404,
-        )
-        self.assertEqual(self.client.delete(url).status_code, 404)
-        self.assertTrue(Webhook.objects.filter(pk=self.alice_hook.pk).exists())
 
     # -- notifications -----------------------------------------------------
     def test_notifications_are_scoped(self):

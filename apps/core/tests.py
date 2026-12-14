@@ -10,10 +10,12 @@ from unittest import mock
 from django.conf import settings as django_settings
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from apps.core.mailer import send_email
+from apps.core.ratelimit import check_rate_limit
 
 User = get_user_model()
 
@@ -428,3 +430,17 @@ class ProductionDatabaseGuardTests(SimpleTestCase):
             timeout=90,
         )
         self.assertIn("True True", check.stdout)
+
+
+class RateLimitTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_fixed_window_blocks_after_limit(self):
+        first = check_rate_limit("unit-test", "identity", 2)
+        second = check_rate_limit("unit-test", "identity", 2)
+        third = check_rate_limit("unit-test", "identity", 2)
+        self.assertTrue(first.allowed)
+        self.assertTrue(second.allowed)
+        self.assertFalse(third.allowed)
+        self.assertEqual(third.remaining, 0)
