@@ -258,8 +258,10 @@
     return text.charAt(0).toUpperCase() + text.slice(1);
   };
 
+  // Re-render after the lightning ends, so chart redraws never compete with
+  // the theme animation for main-thread time.
   LV.onThemeChange = function (handler) {
-    window.addEventListener("themechange", () => {
+    window.addEventListener("themesettled", () => {
       LV.applyChartDefaults();
       LV.chartsAnimate = false;
       try {

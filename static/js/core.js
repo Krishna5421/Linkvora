@@ -13,6 +13,13 @@
   LV.animationsEnabled = () =>
     !reducedMotion.matches && root.dataset.animations !== "off";
 
+  // Weak hardware gets the same effect with less work: fewer sparks, a plain
+  // theme swap instead of a full-page snapshot, and no page shake.
+  LV.lowPower = () =>
+    (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
+    (navigator.deviceMemory && navigator.deviceMemory <= 2) ||
+    (navigator.connection && navigator.connection.saveData === true);
+
   /* ------------------------------------------------------------------------
      Tiny DOM helpers
      ------------------------------------------------------------------------ */
@@ -413,6 +420,12 @@
     window.dispatchEvent(new CustomEvent("themechange", { detail: { theme: resolved } }));
   }
 
+  // Charts and other heavy widgets listen for this event so they refresh after
+  // the lightning ends, never in the middle of it.
+  function notifyThemeSettled() {
+    window.dispatchEvent(new CustomEvent("themesettled", { detail: { theme: theme.current() } }));
+  }
+
   /* --- Lightning geometry ------------------------------------------------ */
 
   function boltPoints(w, h) {
@@ -474,7 +487,9 @@
     const nx = -dy / len;
     const ny = dx / len;
     const scale = Math.min(w, h) * 0.03 * (0.16 + Math.min(1, width / (Math.min(w, h) * 0.3)));
-    const steps = 17;
+    // Fewer points keep the same jagged band but cut the clip-path work the
+    // browser repeats on every animation frame.
+    const steps = 7;
 
     const edge = (side) => {
       const pts = [];
@@ -511,10 +526,9 @@
     const max = Math.max(w, h);
     const frames = [
       [0, Math.max(10, min * 0.018)],
-      [18, min * 0.09],
-      [40, min * 0.26],
-      [64, min * 0.5 + max * 0.12],
-      [84, max * 0.72],
+      [20, min * 0.1],
+      [45, min * 0.3],
+      [72, min * 0.55 + max * 0.14],
       [100, (w + h) * 1.25],
     ];
     const keyframes = frames
@@ -543,18 +557,12 @@
     const overlay = document.createElement("div");
     overlay.className = "theme-transition";
     overlay.setAttribute("aria-hidden", "true");
+    // No SVG blur filters: stacked translucent strokes give the same glow
+    // without re-filtering the paths on every animation frame.
     overlay.innerHTML = `
       <div class="tt-flash"></div>
       <div class="tt-vignette"></div>
       <svg class="tt-svg" aria-hidden="true">
-        <defs>
-          <filter id="lv-tt-soft" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="3.5" />
-          </filter>
-          <filter id="lv-tt-halo" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="18" />
-          </filter>
-        </defs>
         <g class="tt-branches"></g>
         <g class="tt-main">
           <path class="tt-bolt-halo" pathLength="1" />
@@ -566,7 +574,8 @@
       </svg>`;
 
     const branchGroup = overlay.querySelector(".tt-branches");
-    for (let i = 0; i < BRANCH_INDEXES.length; i += 1) {
+    const branchCount = LV.lowPower() ? 5 : BRANCH_INDEXES.length;
+    for (let i = 0; i < branchCount; i += 1) {
       const path = document.createElementNS(SVG_NS, "path");
       path.setAttribute("class", "tt-branch");
       path.setAttribute("pathLength", "1");
@@ -574,7 +583,8 @@
     }
 
     const sparkGroup = overlay.querySelector(".tt-sparks");
-    for (let i = 0; i < SPARK_COUNT; i += 1) {
+    const sparkCount = LV.lowPower() ? 10 : SPARK_COUNT;
+    for (let i = 0; i < sparkCount; i += 1) {
       const spark = document.createElementNS(SVG_NS, "circle");
       spark.setAttribute("class", "tt-spark");
       sparkGroup.appendChild(spark);
@@ -641,100 +651,127 @@
     return overlay;
   }
 
-  // GSAP is only needed for the lightning transition, so it is fetched the
-  // first time a theme change actually animates instead of on every page load
-  // (~70 KB plus a third-party origin on each navigation).
-  const GSAP_URL = "https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js";
-  let gsapPromise = null;
+  // The lightning runs on the Web Animations API. Only transform, opacity and
+  // stroke-dashoffset animate, so no layout work and no animation library are
+  // needed. Sparks move with transform instead of rewriting SVG attributes.
+  function runLightning(overlay) {
+    const drawPaths = Array.from(overlay.querySelectorAll(".tt-main path, .tt-branch"));
+    const mainPaths = Array.from(overlay.querySelectorAll(".tt-main path"));
+    const branches = Array.from(overlay.querySelectorAll(".tt-branch"));
+    const sparks = Array.from(overlay.querySelectorAll(".tt-spark"));
+    const flash = overlay.querySelector(".tt-flash");
+    const vignette = overlay.querySelector(".tt-vignette");
+    const animations = [];
 
-  function ensureGsap() {
-    if (window.gsap) return Promise.resolve(window.gsap);
-    if (gsapPromise) return gsapPromise;
-    gsapPromise = new Promise((resolve) => {
-      const script = document.createElement("script");
-      script.src = GSAP_URL;
-      script.async = true;
-      script.onload = () => resolve(window.gsap || null);
-      script.onerror = () => resolve(null);
-      document.head.appendChild(script);
-      // A slow CDN must never stall the theme switch.
-      setTimeout(() => resolve(window.gsap || null), 1600);
-    });
-    return gsapPromise;
-  }
+    const play = (node, frames, options) => {
+      if (!node) return;
+      const animation = node.animate(frames, options);
+      animations.push(animation);
+    };
+    const playAll = (nodes, frames, options) => nodes.forEach((node) => play(node, frames, options));
 
-  function playLightning(overlay) {
-    if (window.gsap) return runLightning(overlay, window.gsap);
-    return ensureGsap().then((gsap) =>
-      gsap ? runLightning(overlay, gsap) : new Promise((resolve) => setTimeout(resolve, 260))
-    );
-  }
-
-  function runLightning(overlay, gsap) {
-    const drawPaths = overlay.querySelectorAll(".tt-main path, .tt-branch");
-    const sparks = overlay.querySelectorAll(".tt-spark");
-
+    // The overlay is reused between switches; reset what the last run left.
+    overlay.style.opacity = "1";
+    flash.style.opacity = "0";
+    vignette.style.opacity = "0";
     drawPaths.forEach((path) => {
       path.style.strokeDasharray = "1";
       path.style.strokeDashoffset = "1";
+      path.style.opacity = "1";
+    });
+    sparks.forEach((spark) => {
+      spark.style.opacity = "1";
+      spark.style.transform = "translate(0px, 0px)";
     });
 
-    const flash = overlay.querySelector(".tt-flash");
-    const vignette = overlay.querySelector(".tt-vignette");
-    const mainPaths = overlay.querySelectorAll(".tt-main path");
-    const branches = overlay.querySelectorAll(".tt-branch");
+    play(
+      flash,
+      [
+        { opacity: 0, transform: "scale(1.12)" },
+        { opacity: 0.62, transform: "scale(1)", offset: 0.2 },
+        { opacity: 0, transform: "scale(1)" },
+      ],
+      { duration: 280, easing: "ease-out", fill: "forwards" }
+    );
 
-    // The overlay is reused between transitions; reset the state the previous
-    // timeline left behind so every run starts from the same frame.
-    gsap.set(overlay, { opacity: 1, clearProps: "transform" });
-    gsap.set([flash, vignette], { opacity: 0, clearProps: "transform" });
-    gsap.set(sparks, { opacity: 1 });
+    play(
+      vignette,
+      [{ opacity: 0 }, { opacity: 0.55, offset: 0.2 }, { opacity: 0 }],
+      { duration: 700, easing: "ease-out", fill: "forwards" }
+    );
+
+    mainPaths.forEach((path, index) => {
+      play(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+        duration: 150,
+        delay: index * 12,
+        easing: "linear",
+        fill: "forwards",
+      });
+    });
+
+    branches.forEach((path, index) => {
+      play(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+        duration: 220,
+        delay: 20 + index * 20,
+        easing: "linear",
+        fill: "forwards",
+      });
+    });
+
+    sparks.forEach((spark, index) => {
+      const dx = Number(spark.dataset.dx || 0);
+      const dy = Number(spark.dataset.dy || 0);
+      play(
+        spark,
+        [
+          { opacity: 1, transform: "translate(0px, 0px)" },
+          { opacity: 0, transform: `translate(${dx}px, ${dy}px)` },
+        ],
+        {
+          duration: 450 + (index % 5) * 60,
+          delay: 30 + index * 7,
+          easing: "cubic-bezier(0.2, 0.7, 0.3, 1)",
+          fill: "forwards",
+        }
+      );
+    });
+
+    // One layer fade for the whole bolt is much cheaper than fading each path.
+    play(overlay, [{ opacity: 1 }, { opacity: 0 }], {
+      duration: 220,
+      delay: 620,
+      easing: "ease-out",
+      fill: "forwards",
+    });
+
+    // A tiny page shake sells the impact; weak hardware skips it.
+    const content = document.querySelector("#main");
+    if (content && !LV.lowPower()) {
+      play(
+        content,
+        [
+          { transform: "translate(0px, 0px)" },
+          { transform: "translate(1.5px, -1px)" },
+          { transform: "translate(-1.5px, 1px)" },
+          { transform: "translate(1px, 0px)" },
+          { transform: "translate(0px, 0px)" },
+        ],
+        { duration: 170, easing: "linear" }
+      );
+    }
 
     return new Promise((resolve) => {
-      const timeline = gsap.timeline({ defaults: { overwrite: "auto" }, onComplete: resolve });
-      timeline.lvTheme = true;
-
-      timeline
-        .set([mainPaths, branches], { opacity: 1 })
-        .fromTo(
-          flash,
-          { opacity: 0, scale: 1.12 },
-          { opacity: 0.62, scale: 1, duration: 0.055, ease: "power4.out" },
-          0
-        )
-        .to(flash, { opacity: 0, duration: 0.22, ease: "power2.out" }, 0.06)
-        .fromTo(vignette, { opacity: 0 }, { opacity: 0.55, duration: 0.14 }, 0)
-        .to(vignette, { opacity: 0, duration: 0.55, ease: "power2.out" }, 0.36)
-        .to(mainPaths, { strokeDashoffset: 0, duration: 0.14, ease: "none", stagger: 0.012 }, 0)
-        .to(branches, { strokeDashoffset: 0, duration: 0.2, ease: "none", stagger: 0.02 }, 0.02)
-        .to(mainPaths, { opacity: 0, duration: 0.42, ease: "power2.in" }, 0.52)
-        .to(branches, { opacity: 0, duration: 0.36 }, 0.44)
-        .to(overlay, { opacity: 0, duration: 0.14, ease: "none" }, 0.86);
-
-      sparks.forEach((spark, index) => {
-        const x = Number(spark.getAttribute("cx")) + Number(spark.dataset.dx || 0);
-        const y = Number(spark.getAttribute("cy")) + Number(spark.dataset.dy || 0);
-        timeline.to(
-          spark,
-          {
-            attr: { cx: x, cy: y },
-            opacity: 0,
-            duration: 0.45 + Math.random() * 0.3,
-            ease: "power3.out",
-          },
-          0.03 + index * 0.007
-        );
-      });
-
-      const content = document.querySelector("#main");
-      if (content) {
-        timeline.fromTo(
-          content,
-          { x: 0, y: 0 },
-          { x: 1.6, y: -1, duration: 0.045, repeat: 3, yoyo: true, clearProps: "transform" },
-          0
-        );
-      }
+      setTimeout(() => {
+        // Cancel rather than leave finished animations attached to nodes.
+        animations.forEach((animation) => {
+          try {
+            animation.cancel();
+          } catch (error) {
+            /* already finished */
+          }
+        });
+        resolve();
+      }, 880);
     });
   }
 
@@ -766,6 +803,7 @@
 
     if (!opts.animate || !LV.animationsEnabled() || resolved === theme.current()) {
       applyTheme(resolved, pref);
+      notifyThemeSettled();
       return;
     }
 
@@ -777,8 +815,7 @@
     const h = window.innerHeight;
 
     root.classList.add("theme-switching");
-    root.style.setProperty("--tt-glow", colors.glow);
-    root.style.setProperty("--tt-duration", "1000ms");
+    root.style.setProperty("--tt-duration", "900ms");
 
     let overlay = null;
     let transition = null;
@@ -787,12 +824,17 @@
     const cleanup = () => {
       if (runId !== themeRunId) return;
       if (overlay && overlay.parentNode) overlay.remove();
-      root.classList.remove("theme-switching");
-      root.style.removeProperty("--tt-glow");
-      root.style.removeProperty("--tt-duration");
       clearTimeout(safety);
       theme.busy = false;
       theme.busyAt = 0;
+      root.classList.remove("theme-switching");
+      root.style.removeProperty("--tt-duration");
+
+      // Chart redraws are heavy; let the last lightning frame land first.
+      setTimeout(() => {
+        if (runId !== themeRunId) return;
+        notifyThemeSettled();
+      }, 120);
 
       const queued = theme.pending;
       theme.pending = null;
@@ -815,12 +857,16 @@
     // Hard stop: a background tab or skipped transition must never wedge the UI.
     safety = setTimeout(cleanup, 1900);
 
-    // Browsers without View Transitions (or a hidden tab, where Chrome skips
-    // them entirely) still get the slash, then the theme.
-    if (typeof document.startViewTransition !== "function" || document.visibilityState === "hidden") {
+    // Browsers without View Transitions, a hidden tab and weak hardware skip
+    // the full-page snapshot and get the lightning over the new theme instead.
+    if (
+      typeof document.startViewTransition !== "function" ||
+      document.visibilityState === "hidden" ||
+      LV.lowPower()
+    ) {
       applyTheme(resolved, pref);
       overlay = buildLightning(colors);
-      playLightning(overlay).then(cleanup);
+      runLightning(overlay).then(cleanup);
       return;
     }
 
@@ -838,7 +884,7 @@
       .then(() => {
         if (runId !== themeRunId) return;
         overlay = buildLightning(colors);
-        playLightning(overlay).then(() => {
+        runLightning(overlay).then(() => {
           if (overlay && overlay.parentNode) overlay.remove();
         });
       })
@@ -864,7 +910,10 @@
     window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
       if (theme.preference() === "system") {
         const resolved = theme.resolve("system");
-        if (resolved !== theme.current()) applyTheme(resolved, "system");
+        if (resolved !== theme.current()) {
+          applyTheme(resolved, "system");
+          notifyThemeSettled();
+        }
       }
     });
   } catch (error) {
@@ -1076,23 +1125,97 @@
   };
 
   /* ------------------------------------------------------------------------
-     Buttons / forms
+     Loading states
+     One helper pair drives every async action, so a request always ends its
+     own loading state. Both helpers are safe to call twice: the second start
+     does nothing and the second stop does nothing.
      ------------------------------------------------------------------------ */
   LV.busy = function (button, isBusy, busyLabel) {
     if (!button) return;
+
     if (isBusy) {
-      if (!button.dataset.originalLabel) button.dataset.originalLabel = button.innerHTML;
-      button.classList.add("is-loading");
-      button.disabled = true;
-      if (busyLabel) button.textContent = busyLabel;
-    } else {
-      button.classList.remove("is-loading");
-      button.disabled = false;
-      if (button.dataset.originalLabel) {
-        button.innerHTML = button.dataset.originalLabel;
-        delete button.dataset.originalLabel;
+      // A second start while the first is running must not overwrite the
+      // saved label or the starting width.
+      if (button.dataset.lvBusy === "1") return;
+      button.dataset.lvBusy = "1";
+      if (button.dataset.lvLabel === undefined) button.dataset.lvLabel = button.innerHTML;
+      // Freeze the current width so the spinner and the busy label never
+      // reflow the surrounding layout.
+      const width = Math.ceil(button.getBoundingClientRect().width || 0);
+      if (width > 0) {
+        button.style.width = width + "px";
+        button.style.minWidth = width + "px";
       }
+      button.classList.add("is-loading");
+      button.setAttribute("aria-busy", "true");
+      button.setAttribute("aria-disabled", "true");
+      button.disabled = true;
+      if (busyLabel) {
+        button.replaceChildren(LV.el("span", { class: "btn__busy-label", text: busyLabel }));
+      }
+      return;
     }
+
+    if (button.dataset.lvBusy !== "1") return;
+    delete button.dataset.lvBusy;
+    button.classList.remove("is-loading");
+    button.removeAttribute("aria-busy");
+    button.removeAttribute("aria-disabled");
+    button.disabled = false;
+    if (button.dataset.lvLabel !== undefined) {
+      button.innerHTML = button.dataset.lvLabel;
+      delete button.dataset.lvLabel;
+    }
+    button.style.width = "";
+    button.style.minWidth = "";
+  };
+
+  // Run an async action from a button and always end its loading state.
+  // Resolves with { ok: true, value } or { ok: false, error }.
+  LV.runAction = function (button, task, options) {
+    const opts = options || {};
+    if (!button) return Promise.resolve({ ok: false, error: null });
+    if (button.dataset.lvBusy === "1") return Promise.resolve({ ok: false, error: null });
+
+    LV.busy(button, true, opts.busyLabel);
+    return Promise.resolve()
+      .then(task)
+      .then(
+        (value) => ({ ok: true, value }),
+        (error) => {
+          if (!opts.silent) {
+            LV.toast((error && error.message) || "That action could not be completed.", "error");
+          }
+          return { ok: false, error };
+        }
+      )
+      .finally(() => LV.busy(button, false));
+  };
+
+  // Put a whole region (chart, table, preview) into a busy state.
+  LV.setRegionBusy = function (node, isBusy, options) {
+    if (!node) return;
+    const opts = options || {};
+
+    if (isBusy) {
+      if (node.dataset.lvRegionBusy === "1") return;
+      node.dataset.lvRegionBusy = "1";
+      node.classList.add("is-region-loading");
+      node.setAttribute("aria-busy", "true");
+      const overlay = LV.el("div", { class: "region-loading", role: "status", "aria-live": "polite" });
+      overlay.appendChild(LV.el("span", { class: "spinner", "aria-hidden": "true" }));
+      if (opts.message) {
+        overlay.appendChild(LV.el("span", { class: "region-loading__text", text: opts.message }));
+      }
+      node.appendChild(overlay);
+      return;
+    }
+
+    if (node.dataset.lvRegionBusy !== "1") return;
+    delete node.dataset.lvRegionBusy;
+    node.classList.remove("is-region-loading");
+    node.removeAttribute("aria-busy");
+    node.querySelectorAll(":scope > .region-loading").forEach((overlay) => overlay.remove());
   };
 
   function initPasswordToggles() {
@@ -1335,26 +1458,134 @@
       }
       form.dataset.submitting = "1";
       const submitter = event.submitter || form.querySelector('[type="submit"]');
-      if (submitter) {
-        submitter.setAttribute("aria-disabled", "true");
-        submitter.classList.add("is-loading");
-      }
+
+      // Wait for the page handlers. An API form cancels the submit and runs
+      // its own loading state, so it must not get a stuck spinner here.
+      setTimeout(() => {
+        if (event.defaultPrevented || !form.isConnected) {
+          delete form.dataset.submitting;
+          return;
+        }
+        form.setAttribute("aria-busy", "true");
+        if (submitter) {
+          submitter.setAttribute("aria-disabled", "true");
+          submitter.setAttribute("aria-busy", "true");
+          submitter.classList.add("is-loading");
+        }
+      }, 0);
     });
 
     // Returning through the bfcache must leave the form usable again.
     window.addEventListener("pageshow", () => {
       LV.$$('form[data-submitting="1"]').forEach((form) => {
         delete form.dataset.submitting;
+        form.removeAttribute("aria-busy");
         LV.$$('[type="submit"]', form).forEach((button) => {
           button.removeAttribute("aria-disabled");
+          button.removeAttribute("aria-busy");
           button.classList.remove("is-loading");
         });
       });
     });
   }
 
+  /* ------------------------------------------------------------------------
+     Navigation feedback
+     A slim progress bar only appears when a page load takes longer than
+     180 ms, so fast pages never flash a loading screen.
+     ------------------------------------------------------------------------ */
+  function initNavigationFeedback() {
+    let timer = null;
+    let safety = null;
+    let bar = null;
+
+    const isSamePage = (url) =>
+      url.pathname === location.pathname && url.search === location.search;
+
+    const start = () => {
+      if (bar) return;
+      bar = LV.el("div", {
+        class: "nav-progress",
+        role: "progressbar",
+        "aria-label": "Loading page",
+        "aria-valuetext": "Loading",
+      });
+      document.body.appendChild(bar);
+      document.documentElement.classList.add("is-navigating");
+      // Never leave the bar on screen if the page load is cancelled.
+      safety = setTimeout(stop, 15000);
+    };
+
+    const stop = () => {
+      clearTimeout(timer);
+      clearTimeout(safety);
+      timer = null;
+      if (bar) {
+        bar.remove();
+        bar = null;
+      }
+      document.documentElement.classList.remove("is-navigating");
+    };
+
+    const schedule = (check) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!check()) return;
+        start();
+      }, 180);
+    };
+
+    document.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = event.target.closest && event.target.closest("a[href]");
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      if (anchor.dataset.noProgress !== undefined) return;
+      let url;
+      try {
+        url = new URL(anchor.href, location.href);
+      } catch (error) {
+        return;
+      }
+      if (url.origin !== location.origin || url.href === location.href) return;
+      // In-page anchors do not load a new document.
+      if (isSamePage(url) && url.hash) return;
+      schedule(() => true);
+    });
+
+    document.addEventListener("submit", (event) => {
+      const form = event.target;
+      if (!form || form.tagName !== "FORM" || form.dataset.noProgress !== undefined) return;
+      // Sync handlers (API forms) call preventDefault during this event; the
+      // delayed check ignores those submits.
+      schedule(() => !event.defaultPrevented);
+    });
+
+    window.addEventListener("pagehide", stop);
+    window.addEventListener("pageshow", stop);
+  }
+
+  // Build the clip-path keyframes while the browser is idle, so the first
+  // theme switch does not pay for polygon generation at click time.
+  function initThemeWarmup() {
+    const warm = () => installInfectionStyle(window.innerWidth, window.innerHeight);
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(warm, { timeout: 2500 });
+    } else {
+      setTimeout(warm, 1200);
+    }
+  }
+
+  // Pause decorative loops while the tab is in the background.
+  function initVisibilityPause() {
+    const sync = () => root.classList.toggle("lv-hidden", document.hidden);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+  }
+
   function boot() {
     initScrollPosition();
+    initVisibilityPause();
     initHeader();
     initSidebar();
     initPasswordToggles();
@@ -1363,6 +1594,8 @@
     initKeyboardSearch();
     initPrefetch();
     initFormGuards();
+    initNavigationFeedback();
+    initThemeWarmup();
     LV.initReveals();
     LV.initCounters();
     initLucide();
