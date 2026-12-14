@@ -55,6 +55,6 @@
       url.focus();
       return;
     }
-    if (submit) LV.busy(submit, true);
+    if (submit) LV.busy(submit, true, "Creating link…");
   });
 })();

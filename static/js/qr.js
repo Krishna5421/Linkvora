@@ -86,9 +86,10 @@
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (submit.dataset.lvBusy === "1") return;
     errorBox.hidden = true;
     if (!ensureTarget()) return;
-    LV.busy(submit, true);
+    LV.busy(submit, true, "Generating…");
     try {
       const result = await LV.api("/api/qr/", { method: "POST", body: payload() });
       const data = result.data || {};
@@ -107,7 +108,7 @@
     if (!ensureTarget()) return;
     const data = payload();
     if (!data.url && !data.link_id) return;
-    LV.busy(previewBtn, true);
+    LV.busy(previewBtn, true, "Previewing…");
     try {
       const selected = linkSelect.selectedOptions[0];
       const body = {
@@ -162,6 +163,14 @@
   }
 
   async function loadCodes() {
+    grid.setAttribute("aria-busy", "true");
+    if (!grid.children.length) {
+      grid.innerHTML = Array.from({ length: 3 })
+        .map(
+          () => '<div class="qr-tile"><div class="skeleton" style="aspect-ratio:1;width:100%"></div><div class="skeleton" style="height:14px;width:60%"></div><div class="skeleton" style="height:12px;width:80%"></div></div>'
+        )
+        .join("");
+    }
     try {
       const result = await LV.api("/api/qr/");
       const items = (result.data && result.data.items) || [];
@@ -180,6 +189,8 @@
     } catch (error) {
       grid.innerHTML = "";
       empty.hidden = false;
+    } finally {
+      grid.removeAttribute("aria-busy");
     }
   }
 
@@ -220,13 +231,12 @@
         danger: true,
       });
       if (!confirmed) return;
-      try {
-        await LV.api("/api/qr/" + del.dataset.qrDelete + "/", { method: "DELETE" });
-        LV.toast("QR code deleted.", "success");
-        loadCodes();
-      } catch (error) {
-        LV.toast(error.message, "error");
-      }
+      const result = await LV.runAction(del, () =>
+        LV.api("/api/qr/" + del.dataset.qrDelete + "/", { method: "DELETE" })
+      );
+      if (!result.ok) return;
+      LV.toast("QR code deleted.", "success");
+      loadCodes();
     }
   });
 
@@ -237,14 +247,14 @@
       LV.toast("Give the QR code a name.", "warning");
       return;
     }
-    try {
-      await LV.api("/api/qr/" + renameId + "/", { method: "PATCH", body: { name: value } });
-      LV.closeModal(renameModal);
-      LV.toast("QR code renamed.", "success");
-      loadCodes();
-    } catch (error) {
-      LV.toast(error.message, "error");
-    }
+    const submit = renameForm.querySelector('button[type="submit"]');
+    const result = await LV.runAction(submit, () =>
+      LV.api("/api/qr/" + renameId + "/", { method: "PATCH", body: { name: value } })
+    );
+    if (!result.ok) return;
+    LV.closeModal(renameModal);
+    LV.toast("QR code renamed.", "success");
+    loadCodes();
   });
 
   linkSelect.addEventListener("change", () => {
