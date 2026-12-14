@@ -108,7 +108,7 @@
         <div class="chart-card__head"><div><h2>QR code</h2><p class="muted">Scan or download</p></div></div>
         {% if qr_codes %}
           {% with qr=qr_codes.0 %}
-            <img class="qr-thumb" src="/qr/{{ qr.pk }}/image.png" alt="QR code for {{ short_url }}" width="240" height="240">
+            <img class="qr-thumb" src="/qr/{{ qr.pk }}/image.png" alt="QR code for {{ short_url }}" width="240" height="240" loading="lazy" decoding="async">
             <div class="cluster" style="margin-top:10px">
               <a class="btn btn--outline btn--sm" href="/qr/{{ qr.pk }}/download/?format=png">PNG</a>
               <a class="btn btn--outline btn--sm" href="/qr/{{ qr.pk }}/download/?format=svg">SVG</a>

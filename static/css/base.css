@@ -505,16 +505,101 @@ p {
 .btn.is-loading {
   opacity: 0.65;
   pointer-events: none;
+  cursor: progress;
 }
 
 .btn.is-loading::after {
   content: "";
   width: 15px;
   height: 15px;
+  flex: none;
   border-radius: 50%;
   border: 2px solid currentColor;
   border-top-color: transparent;
   animation: spin 0.7s linear infinite;
+}
+
+/* Keeps a long busy label inside the frozen button width. */
+.btn__busy-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Shared spinner for regions, icon buttons and status messages. */
+.spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+
+/* Busy overlay for charts, previews and panels. */
+.is-region-loading {
+  position: relative;
+}
+.region-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  color: var(--text-2);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.region-loading__text {
+  max-width: 26ch;
+}
+
+/* Slim top bar shown only when a navigation takes longer than a moment. */
+.nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 3000;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: nav-progress 8s var(--ease-out) forwards;
+  pointer-events: none;
+}
+@keyframes nav-progress {
+  0% {
+    transform: scaleX(0.02);
+  }
+  45% {
+    transform: scaleX(0.65);
+  }
+  100% {
+    transform: scaleX(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .btn.is-loading::after {
+    animation: none;
+    border-top-color: currentColor;
+    opacity: 0.5;
+  }
+  .skeleton::after {
+    animation: none;
+    opacity: 0.4;
+    transform: none;
+  }
+  .nav-progress {
+    animation: none;
+    transform: scaleX(1);
+  }
 }
 
 .btn .icon-check {
@@ -877,6 +962,13 @@ p {
   background: var(--card-2);
   border: 1px solid var(--border);
   color: var(--text-2);
+}
+
+/* Decorative loops stop when the tab is hidden. */
+html.lv-hidden .skeleton::after,
+html.lv-hidden .stage__rings,
+html.lv-hidden .float-card {
+  animation-play-state: paused;
 }
 
 /* Skeletons */
@@ -1336,6 +1428,9 @@ p {
   width: min(560px, 100%);
   max-height: min(88vh, 860px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
   background: var(--bg-soft);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
@@ -1716,6 +1811,22 @@ body.page-bio::before {
   transform: none;
 }
 
+/* Weaker devices and motion-sensitive users keep the layout and colours but
+   lose the expensive full-screen blur layers. */
+@media (update: slow), (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .site-header,
+  .modal__backdrop {
+    backdrop-filter: none;
+  }
+  .sidebar {
+    background: var(--bg-soft);
+  }
+  .modal__backdrop {
+    background: rgba(4, 8, 18, 0.72);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1748,11 +1859,9 @@ body.page-bio::before {
 }
 ::view-transition-new(root) {
   z-index: 2;
-  animation: lv-theme-infection var(--tt-duration, 1000ms) cubic-bezier(0.32, 0.02, 0.18, 1) 70ms both;
-  filter: drop-shadow(0 0 10px var(--tt-glow, #27d9f2));
-  /* Hint the compositor about the animated property so the infection reveal
-     does not re-run layout/paint bookkeeping for the whole page each frame. */
-  will-change: clip-path;
+  /* No drop-shadow and no will-change: both cost a full-screen layer and
+     extra filtering on every frame. The glow comes from the overlay strokes. */
+  animation: lv-theme-infection var(--tt-duration, 900ms) cubic-bezier(0.32, 0.02, 0.18, 1) 40ms both;
 }
 
 @keyframes lv-theme-infection {
@@ -1793,17 +1902,17 @@ html.theme-switching body {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* Layered translucent strokes replace the old SVG blur filters. The look is
+   the same, but nothing is re-filtered while the bolt draws itself. */
 .theme-transition .tt-bolt-halo {
   stroke: var(--tt-glow);
-  stroke-width: 20;
-  opacity: 0.17;
-  filter: url(#lv-tt-halo);
+  stroke-width: 34;
+  opacity: 0.1;
 }
 .theme-transition .tt-bolt-glow {
   stroke: var(--tt-glow);
-  stroke-width: 6.5;
-  opacity: 0.85;
-  filter: url(#lv-tt-soft);
+  stroke-width: 12;
+  opacity: 0.35;
 }
 .theme-transition .tt-bolt-mid {
   stroke: var(--tt-glow);
@@ -1820,8 +1929,7 @@ html.theme-switching body {
 .theme-transition .tt-branch {
   stroke: var(--tt-glow);
   stroke-width: 2.1;
-  opacity: 0.9;
-  filter: url(#lv-tt-soft);
+  opacity: 0.55;
 }
 .theme-transition .tt-branch:nth-child(even) {
   stroke: var(--tt-spark);

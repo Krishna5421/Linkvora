@@ -20,6 +20,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--border);
@@ -64,9 +65,12 @@
 
 .sidebar__scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px 10px 16px;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 .sidebar__scroll::-webkit-scrollbar {
   display: none;
@@ -323,6 +327,28 @@
   width: 18px;
   height: 18px;
 }
+/* A busy icon button keeps its box and swaps the icon for a spinner. */
+.icon-btn.is-loading {
+  pointer-events: none;
+  opacity: 0.7;
+  cursor: progress;
+}
+.icon-btn.is-loading > * {
+  visibility: hidden;
+}
+.icon-btn.is-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0 -7.5px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
 .icon-btn--avatar {
   padding: 4px;
 }
@@ -362,6 +388,11 @@
   top: calc(100% + 8px);
   width: 320px;
   max-width: calc(100vw - 32px);
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
   background: var(--bg-soft);
   border: 1px solid var(--border-strong);
   border-radius: 16px;
@@ -715,9 +746,17 @@
 }
 
 /* Activity list */
+/* Long feeds scroll inside the card so neighbouring cards stay aligned and
+   the page does not grow without limit. */
 .activity-list {
   display: grid;
   gap: 2px;
+  max-height: min(70vh, 500px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 .activity-item {
   display: flex;
@@ -1812,170 +1851,6 @@
 }
 
 /* --------------------------------------------------------------------------
-   Developer docs
-   -------------------------------------------------------------------------- */
-.docs-layout {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
-}
-.docs-nav {
-  position: sticky;
-  top: 88px;
-  display: grid;
-  gap: 2px;
-}
-.docs-nav a {
-  padding: 7px 10px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  color: var(--text-2);
-}
-.docs-nav a:hover {
-  color: var(--text);
-  background: var(--accent-soft);
-}
-
-.docs h2 {
-  font-size: 1.3rem;
-  margin: 34px 0 10px;
-  scroll-margin-top: 90px;
-}
-.docs h2:first-of-type {
-  margin-top: 8px;
-}
-.docs h3 {
-  font-size: 0.98rem;
-  margin: 22px 0 8px;
-}
-.docs p,
-.docs li {
-  font-size: 0.88rem;
-  color: var(--text-2);
-}
-.docs ul {
-  list-style: disc;
-  padding-left: 20px;
-  margin-bottom: 14px;
-}
-.docs li {
-  margin-bottom: 5px;
-}
-.docs code:not(pre code) {
-  font-family: var(--font-mono);
-  font-size: 0.82em;
-  background: var(--card-2);
-  border: 1px solid var(--border);
-  padding: 1px 5px;
-  border-radius: 5px;
-  color: var(--accent-2);
-}
-.code-block {
-  position: relative;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--code-bg);
-  margin: 12px 0 18px;
-  overflow: hidden;
-}
-.code-block__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-3);
-}
-.code-block pre {
-  margin: 0;
-  padding: 14px;
-  overflow-x: auto;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  line-height: 1.65;
-  color: var(--text-2);
-}
-.code-block pre .tok-key {
-  color: var(--accent-2);
-}
-.code-block pre .tok-str {
-  color: var(--success);
-}
-.endpoint {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--card-2);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  margin-bottom: 10px;
-}
-.method {
-  font-family: var(--font-sans);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: var(--success-soft);
-  color: var(--success);
-}
-.method--post {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.method--patch {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-.method--delete {
-  background: var(--error-soft);
-  color: var(--error);
-}
-
-.key-reveal {
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px dashed var(--border-accent);
-  background: var(--accent-soft);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  word-break: break-all;
-  color: var(--accent-2);
-}
-
-.webhook-events {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.webhook-events label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  font-size: 0.76rem;
-  color: var(--text-2);
-  cursor: pointer;
-  font-family: var(--font-mono);
-}
-.webhook-events label:has(input:checked) {
-  border-color: var(--border-accent);
-  background: var(--accent-soft);
-  color: var(--text);
-}
-
-/* --------------------------------------------------------------------------
    Admin panel
    -------------------------------------------------------------------------- */
 .admin-banner {
@@ -2084,6 +1959,13 @@
 }
 
 @media (max-width: 860px) {
+  /* On phones the feed uses the page scroll: nested touch scrollers are
+     awkward and there is no neighbouring column to keep aligned. */
+  .activity-list {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
   .data-table--links {
     display: none;
   }
@@ -2169,6 +2051,7 @@
     right: 12px;
     top: 68px;
     width: auto;
+    max-height: calc(100dvh - 84px);
   }
   .range-bar {
     width: 100%;
