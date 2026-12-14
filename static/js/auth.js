@@ -82,7 +82,9 @@
       return;
     }
     if (usernameHint) usernameHint.style.color = "";
-    if (submit) LV.busy(submit, true);
+    if (submit) {
+      LV.busy(submit, true, form.id === "register-form" ? "Creating account…" : "Signing in…");
+    }
     // Re-enable if the browser restores the page from cache.
     setTimeout(() => {
       if (submit) LV.busy(submit, false);
