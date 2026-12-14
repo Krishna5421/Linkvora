@@ -1,9 +1,10 @@
-"""Short link REST endpoints (session or API-key authenticated)."""
+"""Short link REST endpoints (session authenticated)."""
 
 import math
 
 from django.conf import settings
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -19,9 +20,6 @@ from apps.core.utils import (
     log_audit,
     record_activity,
 )
-from apps.developers.authentication import APIKey
-from apps.developers.services import dispatch_event
-
 from .constants import validate_alias
 from .models import ShortLink
 from .serializers import LinkCreateSerializer, LinkSerializer, LinkUpdateSerializer
@@ -37,17 +35,13 @@ SORTS = {
 
 
 def _identity(request) -> str:
-    if isinstance(request.auth, APIKey):
-        return f"key:{request.auth.prefix}"
     if request.user and request.user.is_authenticated:
         return f"user:{request.user.pk}"
     return f"ip:{client_ip(request) or 'unknown'}"
 
 
 def _rate_limit_shorten(request):
-    if isinstance(request.auth, APIKey):
-        bucket, limit = "api_key", settings.RATE_LIMITS["api_key"]
-    elif request.user and request.user.is_authenticated:
+    if request.user and request.user.is_authenticated:
         bucket, limit = "shorten_user", settings.RATE_LIMITS["shorten_user"]
     else:
         bucket, limit = "shorten_guest", settings.RATE_LIMITS["shorten_guest"]
@@ -72,11 +66,6 @@ class LinkListCreateAPI(APIView):
     def get(self, request):
         if not request.user.is_authenticated:
             return api_error("Please sign in to access this feature.", status=401, code="unauthorized")
-        if isinstance(request.auth, APIKey):
-            return api_error(
-                "Listing links requires a signed-in session. Use GET /api/links/<alias>/ for a single link.",
-                status=403,
-            )
 
         now = timezone.now()
         base = ShortLink.objects.filter(owner=request.user)
@@ -92,6 +81,7 @@ class LinkListCreateAPI(APIView):
             )
 
         status = (request.query_params.get("status") or "").strip()
+        archived = ShortLink.STATUS_ARCHIVED
         if status == "active":
             queryset = queryset.filter(status="active").exclude(expires_at__lte=now)
         elif status == "expired":
@@ -99,7 +89,11 @@ class LinkListCreateAPI(APIView):
         elif status == "disabled":
             queryset = queryset.filter(status="disabled")
         elif status == "archived":
-            queryset = queryset.filter(status="archived")
+            queryset = queryset.filter(status=archived)
+        else:
+            # "All links" is the working set. Archived links live in their own
+            # tab, so an archive action removes the row from this list.
+            queryset = queryset.exclude(status=archived)
 
         folder = request.query_params.get("folder")
         if folder and folder.isdigit():
@@ -130,14 +124,15 @@ class LinkListCreateAPI(APIView):
         paginator = Paginator(queryset, per_page)
         page = paginator.get_page(request.query_params.get("page", 1))
 
+        live = base.exclude(status=archived)
         counts = {
-            "all": base.count(),
+            "all": live.count(),
             "active": base.filter(status="active").exclude(expires_at__lte=now).count(),
             "expired": base.filter(status="active", expires_at__lte=now).count(),
             "disabled": base.filter(status="disabled").count(),
-            "archived": base.filter(status="archived").count(),
-            "protected": base.exclude(password_hash="").count(),
-            "custom": base.filter(is_custom_alias=True).count(),
+            "archived": base.filter(status=archived).count(),
+            "protected": live.exclude(password_hash="").count(),
+            "custom": live.filter(is_custom_alias=True).count(),
         }
 
         return api_success(
@@ -182,7 +177,7 @@ class LinkListCreateAPI(APIView):
             guest = get_guest_session(request, create=True)
             serializer.context["guest_session"] = guest
 
-        source = "api" if isinstance(request.auth, APIKey) else ("guest" if user is None else "web")
+        source = "guest" if user is None else "web"
         serializer.context["source"] = source
         link = serializer.save()
 
@@ -194,7 +189,6 @@ class LinkListCreateAPI(APIView):
                 link.description or link.original_url,
                 f"/links/{link.alias}/",
             )
-            dispatch_event(user, "link.created", link_payload(link))
         else:
             session = request.session
             recent = session.get("lv_recent_links", [])
@@ -242,7 +236,6 @@ class LinkDetailAPI(APIView):
             link.description or link.original_url,
             f"/links/{link.alias}/",
         )
-        dispatch_event(request.user, "link.updated", link_payload(link))
         return api_success(
             LinkSerializer(link, context={"request": request}).data, message="Link updated."
         )
@@ -250,15 +243,26 @@ class LinkDetailAPI(APIView):
     def delete(self, request, link_id):
         link = self._get(request, link_id)
         permanent = request.query_params.get("permanent") == "true"
+        alias = link.alias
+
         if permanent:
-            alias = link.alias
-            link.delete()
-            log_audit(request.user, "link.deleted", None, f"/{alias}/", request)
-            record_activity(
-                request.user, "link_deleted", f"Deleted /{alias}/ permanently", "", "/links/"
+            with transaction.atomic():
+                # A real delete. Click history and other cascading rows go too.
+                link.delete()
+                log_audit(request.user, "link.deleted", None, f"/{alias}/", request)
+                record_activity(
+                    request.user, "link_deleted", f"Deleted /{alias}/ permanently", "", "/links/"
+                )
+            return api_success(
+                {"id": link_id, "alias": alias, "permanent": True},
+                message="Link deleted permanently.",
             )
-            dispatch_event(request.user, "link.deleted", {"alias": alias})
-            return api_success({"id": link_id}, message="Link deleted permanently.")
+
+        if link.status == ShortLink.STATUS_ARCHIVED:
+            # Idempotent archive: the row is already out of the working set.
+            data = LinkSerializer(link, context={"request": request}).data
+            data["restorable"] = True
+            return api_success(data, message="This link is already archived.")
 
         link.archive()
         record_activity(
@@ -268,7 +272,6 @@ class LinkDetailAPI(APIView):
             "You can restore it from the archived filter.",
             "/links/?status=archived",
         )
-        dispatch_event(request.user, "link.deleted", link_payload(link))
         data = LinkSerializer(link, context={"request": request}).data
         data["restorable"] = True
         return api_success(data, message="Link archived. You can undo this.")
@@ -310,7 +313,6 @@ class LinkDuplicateAPI(APIView):
             f"New link: /{clone.alias}/",
             f"/links/{clone.alias}/",
         )
-        dispatch_event(request.user, "link.created", link_payload(clone))
         return api_success(
             LinkSerializer(clone, context={"request": request}).data,
             status=201,

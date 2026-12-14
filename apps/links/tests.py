@@ -9,8 +9,6 @@ from django.test import TestCase
 from django.utils import timezone
 
 from apps.analytics.models import ClickEvent
-from apps.developers.authentication import generate_api_key
-from apps.developers.models import APIKey
 from apps.links.models import ShortLink
 
 User = get_user_model()
@@ -83,24 +81,6 @@ class LinkAPITests(TestCase):
         link.refresh_from_db()
         self.assertEqual(link.description, "")
 
-    def test_api_key_authentication(self):
-        raw, prefix, hashed = generate_api_key()
-        APIKey.objects.create(user=self.user, name="test", prefix=prefix, hashed_key=hashed)
-        response = self.client.post(
-            "/api/links/",
-            {"url": "https://example.com/api", "alias": "viaapi"},
-            content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {raw}",
-        )
-        self.assertEqual(response.status_code, 201)
-        self.assertEqual(ShortLink.objects.get(alias="viaapi").owner, self.user)
-
-    def test_api_key_cannot_list_links(self):
-        raw, prefix, hashed = generate_api_key()
-        APIKey.objects.create(user=self.user, name="test", prefix=prefix, hashed_key=hashed)
-        response = self.client.get("/api/links/", HTTP_AUTHORIZATION=f"Bearer {raw}")
-        self.assertEqual(response.status_code, 403)
-
     def test_archive_and_restore(self):
         self.client.force_login(self.user)
         link = ShortLink.objects.create(alias="archive-me", owner=self.user, original_url="https://example.com/a")
@@ -113,6 +93,133 @@ class LinkAPITests(TestCase):
         self.assertEqual(restore.status_code, 200)
         link.refresh_from_db()
         self.assertEqual(link.status, "active")
+
+    def test_archive_removes_link_from_all_links(self):
+        self.client.force_login(self.user)
+        ShortLink.objects.create(alias="keep", owner=self.user, original_url="https://example.com/keep")
+        archived = ShortLink.objects.create(
+            alias="gone", owner=self.user, original_url="https://example.com/gone"
+        )
+
+        response = self.client.delete(f"/api/links/{archived.pk}/")
+        self.assertEqual(response.status_code, 200)
+        archived.refresh_from_db()
+        self.assertEqual(archived.status, "archived")
+        self.assertIsNotNone(archived.archived_at)
+
+        listing = self.client.get("/api/links/").json()["data"]
+        self.assertEqual([item["alias"] for item in listing["items"]], ["keep"])
+        self.assertEqual(listing["total"], 1)
+        self.assertEqual(listing["counts"]["all"], 1)
+        self.assertEqual(listing["counts"]["archived"], 1)
+
+        archived_list = self.client.get("/api/links/?status=archived").json()["data"]
+        self.assertEqual([item["alias"] for item in archived_list["items"]], ["gone"])
+        self.assertEqual(archived_list["total"], 1)
+
+    def test_archived_link_delete_without_permanent_flag_keeps_row(self):
+        self.client.force_login(self.user)
+        link = ShortLink.objects.create(
+            alias="still-here", owner=self.user, original_url="https://example.com/x"
+        )
+        self.assertEqual(self.client.delete(f"/api/links/{link.pk}/").status_code, 200)
+
+        response = self.client.delete(f"/api/links/{link.pk}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["message"], "This link is already archived.")
+        self.assertTrue(ShortLink.objects.filter(pk=link.pk).exists())
+
+    def test_permanent_delete_removes_link_its_clicks_and_search_hits(self):
+        self.client.force_login(self.user)
+        link = ShortLink.objects.create(
+            alias="permanent-me", owner=self.user, original_url="https://example.com/permanent"
+        )
+        self.client.get("/permanent-me/", HTTP_USER_AGENT=CHROME)
+        self.client.get("/permanent-me/", HTTP_USER_AGENT=CHROME)
+        link.refresh_from_db()
+        self.assertEqual(link.clicks_count, 2)
+        self.assertEqual(ClickEvent.objects.filter(link=link).count(), 2)
+
+        self.client.delete(f"/api/links/{link.pk}/")
+        response = self.client.delete(f"/api/links/{link.pk}/?permanent=true")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["message"], "Link deleted permanently.")
+        self.assertFalse(ShortLink.objects.filter(pk=link.pk).exists())
+        self.assertEqual(ClickEvent.objects.filter(link_id=link.pk).count(), 0)
+
+        all_links = self.client.get("/api/links/").json()["data"]
+        self.assertEqual(all_links["total"], 0)
+        self.assertEqual(all_links["counts"]["all"], 0)
+        self.assertEqual(all_links["counts"]["archived"], 0)
+
+        archived = self.client.get("/api/links/?status=archived").json()["data"]
+        self.assertEqual(archived["total"], 0)
+        self.assertEqual(archived["counts"]["archived"], 0)
+
+        search = self.client.get("/api/links/?q=permanent-me").json()["data"]
+        self.assertEqual(search["total"], 0)
+
+        dashboard = self.client.get("/dashboard/")
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertEqual(dashboard.context["counts"]["total"], 0)
+
+    def test_permanent_delete_is_owner_scoped(self):
+        other = User.objects.create_user(
+            username="stranger", email="stranger@example.com", password=PASSWORD
+        )
+        link = ShortLink.objects.create(
+            alias="not-yours", owner=other, original_url="https://example.com/yours"
+        )
+        self.client.force_login(self.user)
+        response = self.client.delete(f"/api/links/{link.pk}/?permanent=true")
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(ShortLink.objects.filter(pk=link.pk).exists())
+
+    def test_restore_puts_link_back_in_all_links(self):
+        self.client.force_login(self.user)
+        link = ShortLink.objects.create(
+            alias="bring-back",
+            owner=self.user,
+            original_url="https://example.com/back",
+            description="Bring back",
+        )
+        self.client.get("/bring-back/", HTTP_USER_AGENT=CHROME)
+        self.client.delete(f"/api/links/{link.pk}/")
+
+        response = self.client.post(f"/api/links/{link.pk}/restore/")
+        self.assertEqual(response.status_code, 200)
+        link.refresh_from_db()
+        self.assertEqual(link.status, "active")
+        self.assertIsNone(link.archived_at)
+        self.assertEqual(link.original_url, "https://example.com/back")
+        self.assertEqual(link.description, "Bring back")
+        self.assertEqual(link.clicks_count, 1)
+
+        listing = self.client.get("/api/links/").json()["data"]
+        self.assertEqual([item["alias"] for item in listing["items"]], ["bring-back"])
+        self.assertEqual(listing["counts"]["all"], 1)
+        self.assertEqual(listing["counts"]["archived"], 0)
+
+    def test_search_and_pagination_ignore_archived_links(self):
+        self.client.force_login(self.user)
+        for index in range(6):
+            ShortLink.objects.create(
+                alias=f"page-{index}",
+                owner=self.user,
+                original_url=f"https://example.com/page/{index}",
+            )
+        archived = ShortLink.objects.get(alias="page-0")
+        self.client.delete(f"/api/links/{archived.pk}/")
+
+        listing = self.client.get("/api/links/?per_page=5").json()["data"]
+        self.assertEqual(listing["total"], 5)
+        self.assertEqual(len(listing["items"]), 5)
+        self.assertNotIn("page-0", [item["alias"] for item in listing["items"]])
+        self.assertEqual(listing["pages"], 1)
+
+        search = self.client.get("/api/links/?q=page-0").json()["data"]
+        self.assertEqual(search["total"], 0)
+        self.assertEqual(search["counts"]["archived"], 1)
 
     def test_duplicate_creates_new_alias(self):
         self.client.force_login(self.user)

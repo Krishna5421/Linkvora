@@ -14,7 +14,6 @@ from apps.analytics.models import ClickEvent
 from apps.campaigns.models import Campaign
 from apps.core.models import Activity
 from apps.core.utils import absolute_short_url, record_activity
-from apps.developers.services import dispatch_event
 from apps.folders.models import Folder
 from apps.notifications.helpers import ensure_expiry_notifications
 from apps.qrcodes.models import QRCode
@@ -105,7 +104,8 @@ def link_list(request):
     now = timezone.now()
     base = ShortLink.objects.filter(owner=user)
     totals = base.aggregate(
-        all=Count("id"),
+        # The All tab excludes archived links, which have their own tab.
+        all=Count("id", filter=~Q(status="archived")),
         active=Count(
             "id",
             filter=Q(status="active") & (Q(expires_at__isnull=True) | Q(expires_at__gt=now)),
@@ -158,17 +158,6 @@ def link_create(request):
                 f"Created /{link.alias}/",
                 link.description or link.original_url,
                 f"/links/{link.alias}/",
-            )
-            dispatch_event(
-                user,
-                "link.created",
-                {
-                    "alias": link.alias,
-                    "short_url": absolute_short_url(request, link.alias),
-                    "destination": link.original_url,
-                    "status": link.effective_status,
-                    "clicks": 0,
-                },
             )
             messages.success(request, f"Link created: /{link.alias}/")
             return redirect(f"/links/{link.alias}/")

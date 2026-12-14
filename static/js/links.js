@@ -110,11 +110,16 @@
     );
 
     if (link.effective_status === "archived") {
-      wrapper.append(make("restore", "Restore link", ICONS.restore));
+      // Archived rows can only leave the archive by restore or real deletion.
+      const permanent = make("delete", "Delete permanently", ICONS.trash);
+      permanent.dataset.permanent = "1";
+      wrapper.append(make("restore", "Restore link", ICONS.restore), permanent);
     } else {
-      wrapper.append(make("archive", "Archive link", ICONS.archive));
+      wrapper.append(
+        make("archive", "Archive link", ICONS.archive),
+        make("delete", "Delete link", ICONS.trash)
+      );
     }
-    wrapper.append(make("delete", "Delete link", ICONS.trash));
     return wrapper;
   }
 
@@ -287,7 +292,10 @@
     state.loading = true;
     skeleton();
     emptyBox.hidden = true;
-    if (tableWrap) tableWrap.hidden = false;
+    if (tableWrap) {
+      tableWrap.hidden = false;
+      tableWrap.setAttribute("aria-busy", "true");
+    }
 
     try {
       const result = await LV.api("/api/links/?" + buildQuery());
@@ -327,6 +335,7 @@
       LV.toast(error.message, "error");
     } finally {
       state.loading = false;
+      if (tableWrap) tableWrap.removeAttribute("aria-busy");
     }
   }
 
@@ -452,90 +461,94 @@
       return;
     }
     if (action === "qr") {
-      try {
-        const result = await LV.api("/api/qr/", {
+      const result = await LV.runAction(button, () =>
+        LV.api("/api/qr/", {
           method: "POST",
           body: { link_id: Number(id), name: "QR for /" + alias + "/", size: 420 },
-        });
-        const modal = document.getElementById("qr-modal");
-        document.getElementById("qr-image").src = result.data.image_url;
-        const download = document.getElementById("qr-download");
-        download.href = result.data.png_url;
-        download.setAttribute("download", "linkvora-" + alias + ".png");
-        LV.openModal(modal);
-      } catch (error) {
-        LV.toast(error.message, "error");
-      }
+        })
+      );
+      if (!result.ok) return;
+      const modal = document.getElementById("qr-modal");
+      document.getElementById("qr-image").src = result.value.data.image_url;
+      const download = document.getElementById("qr-download");
+      download.href = result.value.data.png_url;
+      download.setAttribute("download", "linkvora-" + alias + ".png");
+      LV.openModal(modal);
       return;
     }
     if (action === "duplicate") {
-      try {
-        const result = await LV.api("/api/links/" + id + "/duplicate/", { method: "POST" });
-        LV.toast("Duplicated as /" + result.data.alias + "/", "success");
-        load();
-      } catch (error) {
-        LV.toast(error.message, "error");
-      }
+      const result = await LV.runAction(button, () =>
+        LV.api("/api/links/" + id + "/duplicate/", { method: "POST" })
+      );
+      if (!result.ok) return;
+      LV.toast("Duplicated as /" + result.value.data.alias + "/", "success");
+      load();
       return;
     }
     if (action === "archive") {
-      try {
-        await LV.api("/api/links/" + id + "/", { method: "DELETE" });
-        LV.toast("Link archived.", "success", {
-          actionLabel: "Undo",
-          onAction: async () => {
-            try {
-              await LV.api("/api/links/" + id + "/restore/", { method: "POST" });
-              LV.toast("Link restored.", "success");
-              load();
-            } catch (error) {
-              LV.toast(error.message, "error");
-            }
-          },
-        });
-        load();
-      } catch (error) {
-        LV.toast(error.message, "error");
-      }
+      const result = await LV.runAction(button, () =>
+        LV.api("/api/links/" + id + "/", { method: "DELETE" })
+      );
+      if (!result.ok) return;
+      LV.toast("Link archived. You can restore it from Archived.", "success", {
+        actionLabel: "Undo",
+        onAction: async () => {
+          try {
+            await LV.api("/api/links/" + id + "/restore/", { method: "POST" });
+            LV.toast("Link restored.", "success");
+            load();
+          } catch (error) {
+            LV.toast(error.message, "error");
+          }
+        },
+      });
+      load();
       return;
     }
     if (action === "restore") {
-      try {
-        await LV.api("/api/links/" + id + "/restore/", { method: "POST" });
-        LV.toast("Link restored.", "success");
-        load();
-      } catch (error) {
-        LV.toast(error.message, "error");
-      }
+      const result = await LV.runAction(button, () =>
+        LV.api("/api/links/" + id + "/restore/", { method: "POST" })
+      );
+      if (!result.ok) return;
+      LV.toast("Link restored.", "success");
+      load();
       return;
     }
     if (action === "delete") {
+      const permanent = button.dataset.permanent === "1";
       const confirmed = await LV.confirm({
-        title: "Delete /" + alias + "/ ?",
-        message:
-          "The link is archived immediately and stops redirecting. You can undo this from the toast, or restore it later from the Archived filter.",
-        confirmText: "Delete link",
-        danger: true,
+        title: permanent ? "Delete /" + alias + "/ permanently?" : "Delete /" + alias + "/ ?",
+        message: permanent
+          ? "The short link and all of its click history are removed. This cannot be undone."
+          : "The link is archived immediately and stops redirecting. You can restore it later from the Archived tab.",
+        confirmText: permanent ? "Delete permanently" : "Move to Archived",
+        danger: permanent,
       });
       if (!confirmed) return;
-      try {
-        await LV.api("/api/links/" + id + "/", { method: "DELETE" });
-        LV.toast("Link deleted. Redirects have stopped.", "success", {
-          actionLabel: "Undo",
-          onAction: async () => {
-            try {
-              await LV.api("/api/links/" + id + "/restore/", { method: "POST" });
-              LV.toast("Link restored.", "success");
-              load();
-            } catch (error) {
-              LV.toast(error.message, "error");
-            }
-          },
-        });
+
+      const endpoint = "/api/links/" + id + "/" + (permanent ? "?permanent=true" : "");
+      const result = await LV.runAction(button, () => LV.api(endpoint, { method: "DELETE" }));
+      if (!result.ok) return;
+
+      if (permanent) {
+        LV.toast("Link deleted permanently.", "success");
         load();
-      } catch (error) {
-        LV.toast(error.message, "error");
+        return;
       }
+
+      LV.toast("Link archived. You can restore it from Archived.", "success", {
+        actionLabel: "Undo",
+        onAction: async () => {
+          try {
+            await LV.api("/api/links/" + id + "/restore/", { method: "POST" });
+            LV.toast("Link restored.", "success");
+            load();
+          } catch (error) {
+            LV.toast(error.message, "error");
+          }
+        },
+      });
+      load();
     }
   });
 

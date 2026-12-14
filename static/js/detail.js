@@ -34,6 +34,7 @@
 
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (submit && submit.dataset.lvBusy === "1") return;
     if (errorBox) errorBox.hidden = true;
 
     const payload = {
@@ -51,7 +52,7 @@
     if (removePassword && removePassword.checked) payload.password = "";
     else if (password && password.value) payload.password = password.value;
 
-    LV.busy(submit, true);
+    LV.busy(submit, true, "Saving…");
     try {
       await LV.api("/api/links/" + linkId + "/", { method: "PATCH", body: payload });
       flashAndGo("Link updated.", "/links/" + encodeURIComponent(alias) + "/");
@@ -72,53 +73,51 @@
 
   document.getElementById("create-qr")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
-    LV.busy(button, true);
-    try {
-      await LV.api("/api/qr/", { method: "POST", body: { link_id: Number(linkId), name: "QR for /" + alias + "/", size: 420 } });
-      flashAndGo("QR code generated.", "/links/" + encodeURIComponent(alias) + "/");
-    } catch (error) {
-      LV.toast(error.message, "error");
-      LV.busy(button, false);
-    }
+    const result = await LV.runAction(button, () =>
+      LV.api("/api/qr/", { method: "POST", body: { link_id: Number(linkId), name: "QR for /" + alias + "/", size: 420 } })
+    );
+    if (!result.ok) return;
+    flashAndGo("QR code generated.", "/links/" + encodeURIComponent(alias) + "/");
   });
 
   document.getElementById("duplicate-link")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
-    LV.busy(button, true);
-    try {
-      const result = await LV.api("/api/links/" + linkId + "/duplicate/", { method: "POST" });
-      flashAndGo("Duplicated as /" + result.data.alias + "/", "/links/" + encodeURIComponent(result.data.alias) + "/");
-    } catch (error) {
-      LV.toast(error.message, "error");
-      LV.busy(button, false);
-    }
+    const result = await LV.runAction(button, () =>
+      LV.api("/api/links/" + linkId + "/duplicate/", { method: "POST" })
+    );
+    if (!result.ok) return;
+    flashAndGo(
+      "Duplicated as /" + result.value.data.alias + "/",
+      "/links/" + encodeURIComponent(result.value.data.alias) + "/"
+    );
   });
 
-  document.getElementById("archive-link")?.addEventListener("click", async () => {
+  document.getElementById("archive-link")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
     const confirmed = await LV.confirm({
       title: "Archive this link?",
       message: "The link stops redirecting but keeps its click history. You can restore it any time.",
       confirmText: "Archive link",
     });
     if (!confirmed) return;
-    try {
-      await LV.api("/api/links/" + linkId + "/", { method: "DELETE" });
-      flashAndGo("Link archived.", "/links/?status=archived");
-    } catch (error) {
-      LV.toast(error.message, "error");
-    }
+    const result = await LV.runAction(button, () =>
+      LV.api("/api/links/" + linkId + "/", { method: "DELETE" })
+    );
+    if (!result.ok) return;
+    flashAndGo("Link archived.", "/links/?status=archived");
   });
 
-  document.getElementById("restore-link")?.addEventListener("click", async () => {
-    try {
-      await LV.api("/api/links/" + linkId + "/restore/", { method: "POST" });
-      flashAndGo("Link restored.", "/links/" + encodeURIComponent(alias) + "/");
-    } catch (error) {
-      LV.toast(error.message, "error");
-    }
+  document.getElementById("restore-link")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const result = await LV.runAction(button, () =>
+      LV.api("/api/links/" + linkId + "/restore/", { method: "POST" })
+    );
+    if (!result.ok) return;
+    flashAndGo("Link restored.", "/links/" + encodeURIComponent(alias) + "/");
   });
 
-  document.getElementById("delete-link")?.addEventListener("click", async () => {
+  document.getElementById("delete-link")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
     const confirmed = await LV.confirm({
       title: "Delete /" + alias + "/ permanently?",
       message:
@@ -127,11 +126,10 @@
       danger: true,
     });
     if (!confirmed) return;
-    try {
-      await LV.api("/api/links/" + linkId + "/?permanent=true", { method: "DELETE" });
-      flashAndGo("Link deleted permanently.", "/links/");
-    } catch (error) {
-      LV.toast(error.message, "error");
-    }
+    const result = await LV.runAction(button, () =>
+      LV.api("/api/links/" + linkId + "/?permanent=true", { method: "DELETE" })
+    );
+    if (!result.ok) return;
+    flashAndGo("Link deleted permanently.", "/links/");
   });
 })();
