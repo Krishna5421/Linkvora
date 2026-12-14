@@ -346,7 +346,11 @@
 
       const finish = (value) => {
         modal.remove();
-        document.body.classList.remove("modal-open");
+        // Another dialog may still be open; only unlock the page when this is
+        // the last one. Otherwise closing a confirm left the page frozen.
+        if (!document.querySelector(".modal.is-open")) {
+          document.body.classList.remove("modal-open");
+        }
         resolve(value);
       };
 
@@ -1075,10 +1079,24 @@
 
     const menuBtn = shell.querySelector("[data-sidebar-open]");
     const backdrop = shell.querySelector(".sidebar-backdrop");
-    const closeDrawer = () => shell.classList.remove("is-drawer-open");
+    // The drawer covers the page on phones. Lock the page behind it so a touch
+    // scroll does not move the content under the open panel.
+    const setDrawer = (open) => {
+      shell.classList.toggle("is-drawer-open", open);
+      document.body.classList.toggle("drawer-open", open);
+      if (menuBtn) menuBtn.setAttribute("aria-expanded", String(open));
+    };
+    const closeDrawer = () => setDrawer(false);
     if (menuBtn) {
-      menuBtn.addEventListener("click", () => shell.classList.toggle("is-drawer-open"));
+      menuBtn.addEventListener("click", () =>
+        setDrawer(!shell.classList.contains("is-drawer-open"))
+      );
     }
+    // A resize past the drawer breakpoint must not leave the page locked.
+    const desktop = window.matchMedia("(min-width: 1025px)");
+    desktop.addEventListener?.("change", (event) => {
+      if (event.matches) closeDrawer();
+    });
     if (backdrop) backdrop.addEventListener("click", closeDrawer);
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") closeDrawer();

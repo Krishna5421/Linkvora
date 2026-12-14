@@ -67,7 +67,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  /* No overscroll-behavior: contain. A short sidebar must let the wheel
+     continue to the page once its own list reaches the end. */
   padding: 4px 10px 16px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -390,7 +391,6 @@
   max-width: calc(100vw - 32px);
   max-height: min(70vh, 520px);
   overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
   background: var(--bg-soft);
@@ -746,17 +746,11 @@
 }
 
 /* Activity list */
-/* Long feeds scroll inside the card so neighbouring cards stay aligned and
-   the page does not grow without limit. */
+/* The feed is part of the page flow. It grows with its content so the
+   document scrolls once, instead of trapping the wheel in a nested box. */
 .activity-list {
   display: grid;
   gap: 2px;
-  max-height: min(70vh, 500px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 4px;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
 }
 .activity-item {
   display: flex;
@@ -1959,13 +1953,6 @@
 }
 
 @media (max-width: 860px) {
-  /* On phones the feed uses the page scroll: nested touch scrollers are
-     awkward and there is no neighbouring column to keep aligned. */
-  .activity-list {
-    max-height: none;
-    overflow: visible;
-    padding-right: 0;
-  }
   .data-table--links {
     display: none;
   }

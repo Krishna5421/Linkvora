@@ -138,7 +138,11 @@ body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* `clip` stops sideways overflow without turning the body into a scroll
+     container, so sticky headers and the sidebar keep their normal behaviour.
+     Browsers without `clip` keep the old `hidden` rule. */
   overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
 }
 
@@ -1427,6 +1431,7 @@ html.lv-hidden .float-card {
   z-index: 1;
   width: min(560px, 100%);
   max-height: min(88vh, 860px);
+  max-height: min(88dvh, 860px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -1480,7 +1485,8 @@ html.lv-hidden .float-card {
   flex-wrap: wrap;
 }
 
-body.modal-open {
+body.modal-open,
+body.drawer-open {
   overflow: hidden;
 }
 
@@ -1816,6 +1822,7 @@ body.page-bio::before {
 @media (update: slow), (prefers-reduced-motion: reduce) {
   .sidebar,
   .site-header,
+  .topbar,
   .modal__backdrop {
     backdrop-filter: none;
   }
