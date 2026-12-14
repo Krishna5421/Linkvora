@@ -80,8 +80,12 @@
   async function load() {
     if (loading) return;
     loading = true;
+    const active = buttons.find((button) => button.classList.contains("is-active")) || null;
     buttons.forEach((button) => (button.disabled = true));
     if (summary) summary.textContent = "Loading…";
+    if (active) LV.busy(active, true);
+    const trendHolder = document.getElementById("trend-holder");
+    LV.setRegionBusy(trendHolder, true, { message: "Updating analytics…" });
     try {
       const result = await LV.api("/api/analytics/overview/?range=" + encodeURIComponent(range));
       data = result.data;
@@ -92,6 +96,8 @@
     } finally {
       loading = false;
       buttons.forEach((button) => (button.disabled = false));
+      if (active) LV.busy(active, false);
+      LV.setRegionBusy(trendHolder, false);
     }
   }
 

@@ -178,7 +178,12 @@
   async function load() {
     if (state.loading) return;
     state.loading = true;
+    const active = buttons.find((button) => button.classList.contains("is-active")) || null;
     buttons.forEach((button) => (button.disabled = true));
+    root.setAttribute("aria-busy", "true");
+    if (active) LV.busy(active, true);
+    const trendHolder = document.getElementById("trend-holder");
+    LV.setRegionBusy(trendHolder, true, { message: "Updating analytics…" });
     try {
       const result = await LV.api(endpoint());
       state.data = result.data;
@@ -189,6 +194,9 @@
     } finally {
       state.loading = false;
       buttons.forEach((button) => (button.disabled = false));
+      if (active) LV.busy(active, false);
+      LV.setRegionBusy(trendHolder, false);
+      root.removeAttribute("aria-busy");
     }
   }
 
