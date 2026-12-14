@@ -90,7 +90,6 @@ Every user-owned queryset is filtered by the authenticated user:
 | Folders / campaigns | `owner=request.user` on list, patch and delete; deletes move links to Unfiled |
 | QR codes | `_can_access()` checks `qr.owner_id == user.pk` or the server-side guest session |
 | Bio pages | `page__owner=request.user`; the public page renders only that page's links |
-| API keys / webhooks | `user=request.user` on every detail, revoke, delivery and retry call |
 | Notifications | `user=request.user` on list, read and delete |
 | Link relations | folder/campaign ids are re-validated against the owner, so a link can never be filed into someone else's folder |
 
@@ -99,7 +98,7 @@ token); ids supplied by the browser are never trusted.
 
 `python manage.py test apps.core.tests_isolation` returns 404 for every attempt
 to read, edit or delete another account's link, click, folder, campaign, QR,
-API key, webhook, notification and bio link, and asserts the dashboard counts
+notification and bio link, and asserts the dashboard counts
 only the signed-in account.
 
 ---
@@ -240,18 +239,13 @@ in `ap-northeast-1` (Tokyo), so every query paid a cross-Pacific round trip.
 | --- | --- |
 | Cold starts | Lazy imports, one aggregate per dashboard section, compressed static assets; runtime static collection only when needed |
 | 30 s limit | Redirects do one insert plus one update; QR rendering is in-process (no network); email uses a 10 s timeout and never blocks the response on failure |
-| Background work | Click webhooks run in a daemon thread after the response (`dispatch_event(background=True)`). Vercel can freeze the function as soon as the response is sent, so the POST may not finish. The delivery row is now written **before** the thread starts, so an unfinished attempt stays in the delivery history with a “Queued for delivery” note and can be retried from the developers page. Link create, update and delete webhooks stay synchronous. There is no cron worker — expiry notifications are generated lazily by `ensure_expiry_notifications()` on dashboard views. |
+| Background work | No cron worker. Expiry notifications are generated lazily by `ensure_expiry_notifications()` on dashboard views. |
 | File uploads | Linkvora accepts no user uploads (no avatars). `MEDIA` is intentionally unconfigured, so no writable disk is needed. QR PNG/SVG downloads are generated in memory. |
 | Sessions | Database-backed sessions in Supabase — works across instances. Signed-in sessions survive deploys. |
 | Rate limiting | `LocMemCache` per instance by default. Set `REDIS_URL` for shared limits across instances (optional; limits are still enforced per instance without it). |
 | Static files | WhiteNoise, bundled by `vercel.json`; see step 3 and the `/tmp` fallback. |
 | CSRF / HTTPS | `SECURE_PROXY_SSL_HEADER`, `CSRF_TRUSTED_ORIGINS`, secure cookies, HSTS. |
-| Long-running jobs | None exist. Webhook retries are manual or immediate; analytics aggregates are query-time. |
-
-If webhook fan-out ever needs guaranteed delivery under serverless freezing, the
-least disruptive fix is a scheduled Vercel Cron hitting a token-protected
-management endpoint that drains a `WebhookDelivery` queue — no architecture
-change, and not needed at current volumes.
+| Long-running jobs | None exist. Analytics aggregates are query-time. |
 
 ---
 

@@ -30,7 +30,7 @@
 
 </div>
 
-Linkvora is a full-stack URL shortening and link management platform built with Django, Django REST Framework, Django templates and vanilla JavaScript. It shortens links without an account, adds analytics, QR codes, folders, campaigns, UTM building, link-in-bio pages, an API and webhooks on top.
+Linkvora is a full-stack URL shortening and link management platform built with Django, Django REST Framework, Django templates and vanilla JavaScript. It shortens links without an account, adds analytics, QR codes, folders, campaigns, UTM building, link-in-bio pages and a JSON API on top.
 
 > **No React, no Next.js, no payment code, no geographic analytics.**
 
@@ -56,7 +56,7 @@ Linkvora is a full-stack URL shortening and link management platform built with 
 ## What is implemented
 
 <div align="center">
-<img src="https://readme-typing-svg.demolab.com?font=Inter&weight=500&size=17&pause=1600&color=9AA8D8&center=true&vCenter=true&width=720&height=45&lines=Twelve+Django+apps+under+one+settings+module.;Templates,+vanilla+JS+and+a+DRF+JSON+API.;No+React.+No+Next.js." width="720" alt="Feature summary" />
+<img src="https://readme-typing-svg.demolab.com?font=Inter&weight=500&size=17&pause=1600&color=9AA8D8&center=true&vCenter=true&width=720&height=45&lines=Eleven+Django+apps+under+one+settings+module.;Templates,+vanilla+JS+and+a+DRF+JSON+API.;No+React.+No+Next.js." width="720" alt="Feature summary" />
 </div>
 
 <table>
@@ -105,29 +105,25 @@ Compose campaign URLs, keep existing query parameters and shorten in one step.
 <b>Link-in-Bio</b><br />
 Themes, button styles, ordering, per-link click counts and a live iframe preview.
 </td>
-<td valign="top">
-<b>Developer API</b><br />
-Hashed keys shown once, revocable, with request counters.
-</td>
 </tr>
 <tr>
-<td valign="top">
-<b>Webhooks</b><br />
-HMAC-SHA256 signatures, delivery history, test sends and manual retries.
-</td>
 <td valign="top">
 <b>Notifications</b><br />
 Unread state, mark-all-read, delete and preference controls.
 </td>
-</tr>
-<tr>
 <td valign="top">
 <b>Email system</b><br />
 Brevo transactional API for verification, welcome, reset, alerts and preferences.
 </td>
+</tr>
+<tr>
 <td valign="top">
 <b>Security</b><br />
-Reserved aliases, hashed passwords and keys, salted visitor hashes, SSRF checks, rate limits and a cross-account isolation suite.
+Reserved aliases, hashed passwords, salted visitor hashes, SSRF checks, rate limits and a cross-account isolation suite.
+</td>
+<td valign="top">
+<b>Admin panel</b><br />
+Users, links, abuse reports, domains, activity and the audit log.
 </td>
 </tr>
 </table>
@@ -161,8 +157,7 @@ Reserved aliases, hashed passwords and keys, salted visitor hashes, SSRF checks,
 - QR studio: colours, size, error correction, live preview, saved codes, rename, delete, PNG/SVG download.
 - Link-in-bio editor with themes, button styles, ordering, per-link click counts and a live iframe preview.
 - Notifications centre with unread state, mark-all-read, delete and preference controls.
-- API keys (hashed, shown once, revocable, request counters), webhook endpoints with HMAC-SHA256 signatures, delivery history, test sends and manual retries.
-- Custom staff-only admin panel: users, links, abuse reports, domains, API usage, activity and audit log. Django admin is also configured.
+- Custom staff-only admin panel: users, links, abuse reports, domains, activity and audit log. Django admin is also configured.
 
 <img src="https://capsule-render.vercel.app/api?type=rect&height=3&color=0:8B5CF6,30:4C6FFF,65:1E2A78,100:05070F" width="100%" alt="" />
 
@@ -206,7 +201,7 @@ flowchart LR
         direction TB
         R["config/urls.py<br/>router + redirect catch-all"]
         A["Page views · DRF JSON API"]
-        P["core · accounts · links · analytics · qrcodes<br/>folders · campaigns · utm · biopages<br/>developers · notifications"]
+        P["core · accounts · links · analytics · qrcodes<br/>folders · campaigns · utm · biopages<br/>notifications"]
         R --> A --> P
     end
 
@@ -260,7 +255,7 @@ Local development runs on SQLite even when `DATABASE_URL` is set: `USE_LOCAL_DB=
 python manage.py test
 ```
 
-The suite covers registration, guest link migration, login, password reset, preferences, guest and authenticated shortening, unsafe URL rejection, duplicate aliases, API-key auth and revocation, archive/restore, duplicate, redirects, bot filtering, expiry, disabled/archived links, password gates, analytics aggregates, CSV export ownership, QR access control and ownership, folders, campaigns, webhook SSRF validation, rate limiting, email delivery, the health endpoint, and a dedicated cross-account isolation suite (`apps/core/tests_isolation.py`) that tries every resource with another user's id.
+The suite covers registration, guest link migration, login, password reset, preferences, guest and authenticated shortening, unsafe URL rejection, duplicate aliases, archive/restore, duplicate, redirects, bot filtering, expiry, disabled/archived links, password gates, analytics aggregates, CSV export ownership, QR access control and ownership, folders, campaigns, rate limiting, email delivery, the health endpoint, and a dedicated cross-account isolation suite (`apps/core/tests_isolation.py`) that tries every resource with another user's id.
 
 <img src="https://capsule-render.vercel.app/api?type=rect&height=3&color=0:05070F,35:4C6FFF,70:8B5CF6,100:05070F" width="100%" alt="" />
 
@@ -296,15 +291,14 @@ Email (Brevo) and Supabase PostgreSQL are wired through environment variables, a
 ## API quick reference
 
 <div align="center">
-<img src="https://readme-typing-svg.demolab.com?font=Inter&weight=500&size=17&pause=1600&color=9AA8D8&center=true&vCenter=true&width=720&height=45&lines=One+envelope+for+every+JSON+response.;Session+cookies+or+Bearer+API+keys." width="720" alt="API summary" />
+<img src="https://readme-typing-svg.demolab.com?font=Inter&weight=500&size=17&pause=1600&color=9AA8D8&center=true&vCenter=true&width=720&height=45&lines=One+envelope+for+every+JSON+response.;Session+cookie+authenticated." width="720" alt="API summary" />
 </div>
 
 All JSON responses use one envelope: `{ "success": bool, "message": "...", "data": ..., "errors": {...}, "code": "..." }`.
 
 ```bash
-# Create a link (session or API key)
+# Create a link (signed-in session)
 curl -X POST http://127.0.0.1:8000/api/links/ \
-  -H "Authorization: Bearer lv_live_..." \
   -H "Content-Type: application/json" \
   -d '{"url":"https://example.com/launch","alias":"launch"}'
 
@@ -312,7 +306,7 @@ curl -X POST http://127.0.0.1:8000/api/links/ \
 curl "http://127.0.0.1:8000/api/links/?status=active&sort=clicks_desc"
 
 # Analytics
-curl "http://127.0.0.1:8000/api/analytics/overview/?range=30d" -H "Authorization: Bearer lv_live_..."
+curl "http://127.0.0.1:8000/api/analytics/overview/?range=30d"
 ```
 
 | Resource | Endpoints |
@@ -323,10 +317,7 @@ curl "http://127.0.0.1:8000/api/analytics/overview/?range=30d" -H "Authorization
 | Campaigns | `/api/campaigns/` |
 | Link-in-Bio | `/api/bio/` |
 | Notifications | `/api/notifications/` |
-| Developer | `/api/keys/` · `/api/webhooks/` · `/api/webhooks/<id>/deliveries/` · `/api/webhook-deliveries/<id>/retry/` |
 | Accounts | `/api/accounts/preferences/` |
-
-Full documentation lives at `/developers/docs/` inside the app.
 
 <img src="https://capsule-render.vercel.app/api?type=rect&height=3&color=0:05070F,35:4C6FFF,70:8B5CF6,100:05070F" width="100%" alt="" />
 
@@ -342,7 +333,6 @@ Full documentation lives at `/developers/docs/` inside the app.
 ### Honest serverless limitations
 
 - **Static files:** because `staticfiles/` is generated and gitignored, a Git-integration deploy does not run `collectstatic`. Use a CLI deploy after collecting, add a build step, or commit the collected assets. The included `vercel.json` targets the CLI workflow.
-- **Webhooks on clicks:** click webhooks run in a short-lived daemon thread so a redirect is never delayed. On serverless this thread may be frozen after the response; send-when-possible is best-effort. All other events (create/update/delete) are delivered synchronously and can be retried from the UI. No Celery/Redis worker is required or assumed.
 - **Rate limiting:** cache-backed. Without `REDIS_URL`, limits are per warm instance, not global.
 - **Expiry notifications:** generated lazily when the dashboard or notification page loads — no scheduled worker.
 - **Email:** only functional when `BREVO_API_KEY` is set; otherwise the UI states it is not configured. Brevo's API accepts a message before SMTP delivery is attempted, so an accepted message is not proof of delivery — check the Brevo transactional log.
@@ -366,7 +356,6 @@ apps/
   campaigns/       campaigns
   utm/             UTM builder page
   biopages/        public bio pages and editor
-  developers/      API keys, webhook services, docs
   notifications/   in-app notifications and preferences
 templates/         base, landing, accounts, dashboard, links, analytics, tools, settings, developers, adminpanel, errors
 static/css         base tokens, landing, app shell, components
