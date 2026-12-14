@@ -37,32 +37,30 @@
     const mark = event.target.closest("[data-mark-read]");
     if (mark) {
       const card = mark.closest(".notification-card");
-      try {
-        await LV.api("/api/notifications/" + mark.dataset.markRead + "/read/", { method: "POST" });
-        card.dataset.unread = "0";
-        card.classList.remove("is-unread");
-        mark.remove();
-        card.querySelector(".badge--accent")?.remove();
-        applyFilter();
-      } catch (error) {
-        LV.toast(error.message, "error");
-      }
+      const result = await LV.runAction(mark, () =>
+        LV.api("/api/notifications/" + mark.dataset.markRead + "/read/", { method: "POST" })
+      );
+      if (!result.ok) return;
+      card.dataset.unread = "0";
+      card.classList.remove("is-unread");
+      mark.remove();
+      card.querySelector(".badge--accent")?.remove();
+      applyFilter();
       return;
     }
 
     const del = event.target.closest("[data-delete-note]");
     if (del) {
       const card = del.closest(".notification-card");
-      try {
-        await LV.api("/api/notifications/" + del.dataset.deleteNote + "/", { method: "DELETE" });
-        card.classList.add("is-leaving");
-        setTimeout(() => {
-          card.remove();
-          applyFilter();
-        }, 180);
-      } catch (error) {
-        LV.toast(error.message, "error");
-      }
+      const result = await LV.runAction(del, () =>
+        LV.api("/api/notifications/" + del.dataset.deleteNote + "/", { method: "DELETE" })
+      );
+      if (!result.ok) return;
+      card.classList.add("is-leaving");
+      setTimeout(() => {
+        card.remove();
+        applyFilter();
+      }, 180);
     }
   });
 

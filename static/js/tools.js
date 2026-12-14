@@ -77,7 +77,8 @@
       return;
     }
     const submit = document.getElementById("tool-shorten-submit");
-    LV.busy(submit, true);
+    if (submit.dataset.lvBusy === "1") return;
+    LV.busy(submit, true, "Shortening…");
     try {
       const result = await LV.api("/api/links/", { method: "POST", body: { url, alias } });
       const data = result.data || {};
@@ -149,7 +150,8 @@
       return;
     }
     const submit = document.getElementById("tool-qr-submit");
-    LV.busy(submit, true);
+    if (submit.dataset.lvBusy === "1") return;
+    LV.busy(submit, true, "Generating…");
     try {
       const result = await LV.api("/api/qr/", { method: "POST", body: payload });
       const data = result.data;
@@ -175,7 +177,8 @@
     }
   });
 
-  document.getElementById("tool-qr-preview")?.addEventListener("click", async () => {
+  document.getElementById("tool-qr-preview")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
     const payload = qrPayload();
     if (!payload.url) {
       qrError.querySelector("span").textContent = "Enter the URL to preview.";
@@ -183,6 +186,7 @@
       return;
     }
     qrError.hidden = true;
+    LV.busy(button, true);
     try {
       const result = await LV.api("/api/qr/preview/", { method: "POST", body: payload });
       qrImage.src = result.data.data_uri;
@@ -196,11 +200,15 @@
     } catch (error) {
       qrError.querySelector("span").textContent = error.message;
       qrError.hidden = false;
+    } finally {
+      LV.busy(button, false);
     }
   });
 
-  document.getElementById("tool-short-qr")?.addEventListener("click", async () => {
+  document.getElementById("tool-short-qr")?.addEventListener("click", async (event) => {
     if (!lastShortUrl) return;
+    const button = event.currentTarget;
+    LV.busy(button, true);
     try {
       const result = await LV.api("/api/qr/", {
         method: "POST",
@@ -220,6 +228,8 @@
       qrResult.hidden = false;
     } catch (error) {
       LV.toast(error.message, "error");
+    } finally {
+      LV.busy(button, false);
     }
   });
 

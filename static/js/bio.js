@@ -20,7 +20,8 @@
   function saveProfile(event) {
     event.preventDefault();
     const button = document.getElementById("bio-save");
-    LV.busy(button, true);
+    if (button.dataset.lvBusy === "1") return;
+    LV.busy(button, true, "Saving…");
     LV.api("/api/bio/", {
       method: "PATCH",
       body: {
@@ -40,7 +41,7 @@
       .finally(() => LV.busy(button, false));
   }
 
-  document.getElementById("bio-page-form").addEventListener("submit", saveProfile);
+    document.getElementById("bio-page-form").addEventListener("submit", saveProfile);
 
   const linkForm = document.getElementById("bio-link-form");
   const labelInput = document.getElementById("bio-link-label");
@@ -62,7 +63,8 @@
       LV.toast("Add both a label and a URL.", "warning");
       return;
     }
-    LV.busy(submit, true);
+    if (submit.dataset.lvBusy === "1") return;
+    LV.busy(submit, true, editingId ? "Saving…" : "Adding…");
     const request = editingId
       ? LV.api("/api/bio/links/" + editingId + "/", { method: "PATCH", body: payload })
       : LV.api("/api/bio/links/", { method: "POST", body: payload });
@@ -97,12 +99,11 @@
     const toggle = event.target.closest("[data-bio-toggle]");
     if (toggle) {
       const isActive = row.dataset.active === "1";
-      try {
-        await LV.api("/api/bio/links/" + id + "/", { method: "PATCH", body: { is_active: !isActive } });
-        window.location.reload();
-      } catch (error) {
-        LV.toast(error.message, "error");
-      }
+      const result = await LV.runAction(toggle, () =>
+        LV.api("/api/bio/links/" + id + "/", { method: "PATCH", body: { is_active: !isActive } })
+      );
+      if (!result.ok) return;
+      window.location.reload();
       return;
     }
 
@@ -115,12 +116,11 @@
         danger: true,
       });
       if (!confirmed) return;
-      try {
-        await LV.api("/api/bio/links/" + id + "/", { method: "DELETE" });
-        window.location.reload();
-      } catch (error) {
-        LV.toast(error.message, "error");
-      }
+      const result = await LV.runAction(remove, () =>
+        LV.api("/api/bio/links/" + id + "/", { method: "DELETE" })
+      );
+      if (!result.ok) return;
+      window.location.reload();
       return;
     }
 
@@ -133,13 +133,12 @@
       else row.parentNode.insertBefore(sibling, row);
 
       const order = Array.from(document.querySelectorAll(".bio-link-row")).map((item) => Number(item.dataset.id));
-      try {
-        await LV.api("/api/bio/links/reorder/", { method: "POST", body: { order } });
-        refreshPreview();
-      } catch (error) {
-        LV.toast(error.message, "error");
-        window.location.reload();
-      }
+      const result = await LV.runAction(move, () =>
+        LV.api("/api/bio/links/reorder/", { method: "POST", body: { order } })
+      );
+      if (result.ok) refreshPreview();
+      // Put the rows back in server order when the save failed.
+      else window.location.reload();
     }
   });
 

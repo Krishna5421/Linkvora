@@ -88,12 +88,11 @@
           danger: true,
         }).then(async (confirmed) => {
           if (!confirmed) return;
-          try {
-            const result = await LV.api("/api/folders/" + del.dataset.folderDelete + "/", { method: "DELETE" });
-            flashReload(result.message);
-          } catch (error) {
-            LV.toast(error.message, "error");
-          }
+          const result = await LV.runAction(del, () =>
+            LV.api("/api/folders/" + del.dataset.folderDelete + "/", { method: "DELETE" })
+          );
+          if (!result.ok) return;
+          flashReload(result.value.message);
         });
       }
     });
@@ -106,7 +105,8 @@
         showError(errorBox, { message: "Give this folder a name.", errors: {} });
         return;
       }
-      LV.busy(submit, true);
+      if (submit.dataset.lvBusy === "1") return;
+      LV.busy(submit, true, "Saving…");
       try {
         if (editingId) {
           const result = await LV.api("/api/folders/" + editingId + "/", { method: "PATCH", body: payload });
@@ -185,12 +185,11 @@
           danger: true,
         }).then(async (confirmed) => {
           if (!confirmed) return;
-          try {
-            const result = await LV.api("/api/campaigns/" + del.dataset.campaignDelete + "/", { method: "DELETE" });
-            flashReload(result.message);
-          } catch (error) {
-            LV.toast(error.message, "error");
-          }
+          const result = await LV.runAction(del, () =>
+            LV.api("/api/campaigns/" + del.dataset.campaignDelete + "/", { method: "DELETE" })
+          );
+          if (!result.ok) return;
+          flashReload(result.value.message);
         });
       }
     });
@@ -209,7 +208,8 @@
         showError(errorBox, { message: "Give this campaign a name.", errors: {} });
         return;
       }
-      LV.busy(submit, true);
+      if (submit.dataset.lvBusy === "1") return;
+      LV.busy(submit, true, "Saving…");
       try {
         if (editingId) {
           const result = await LV.api("/api/campaigns/" + editingId + "/", { method: "PATCH", body: payload });
