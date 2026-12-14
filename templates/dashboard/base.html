@@ -73,19 +73,6 @@
       </div>
 
       <div class="sidebar__section">
-        <p class="sidebar__label">Developers</p>
-        <a class="sidebar__link {% if nav == 'keys' %}is-active{% endif %}" href="{% url 'developers:keys' %}">
-          <i data-lucide="key-round"></i><span>API keys</span>
-        </a>
-        <a class="sidebar__link {% if nav == 'webhooks' %}is-active{% endif %}" href="{% url 'developers:webhooks' %}">
-          <i data-lucide="webhook"></i><span>Webhooks</span>
-        </a>
-        <a class="sidebar__link {% if nav == 'docs' %}is-active{% endif %}" href="{% url 'developers:docs' %}">
-          <i data-lucide="book-open"></i><span>Documentation</span>
-        </a>
-      </div>
-
-      <div class="sidebar__section">
         <p class="sidebar__label">Settings</p>
         <a class="sidebar__link {% if nav == 'notifications' %}is-active{% endif %}" href="{% url 'notifications:index' %}">
           <i data-lucide="bell"></i><span>Notifications</span>

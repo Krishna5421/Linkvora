@@ -6,7 +6,7 @@
   <div>
     <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><span>Notifications</span></div>
     <h1>Notifications</h1>
-    <p>Real events from your workspace — clicks, expirations, keys and webhooks.</p>
+    <p>Real events from your workspace — clicks and expirations.</p>
   </div>
   <div class="page-head__actions">
     <a class="btn btn--outline btn--sm" href="{% url 'accounts:preferences' %}"><i data-lucide="sliders-horizontal"></i> Preferences</a>
@@ -30,8 +30,6 @@
           {% elif note.kind == 'expired' %}<i data-lucide="clock-alert"></i>
           {% elif note.kind == 'expiry_soon' %}<i data-lucide="calendar-clock"></i>
           {% elif note.kind == 'campaign' %}<i data-lucide="megaphone"></i>
-          {% elif note.kind == 'api_key' %}<i data-lucide="key-round"></i>
-          {% elif note.kind == 'webhook_failure' %}<i data-lucide="webhook"></i>
           {% elif note.kind == 'security' %}<i data-lucide="shield-check"></i>
           {% else %}<i data-lucide="bell"></i>{% endif %}
         </span>
@@ -57,7 +55,7 @@
       <div class="empty" id="notifications-empty">
         <div class="empty__icon"><i data-lucide="bell-off"></i></div>
         <h3>No notifications yet</h3>
-        <p>You'll be notified about clicks, expiring links, API keys and webhook failures.</p>
+        <p>You'll be notified about clicks and expiring links.</p>
       </div>
     {% endfor %}
   </div>

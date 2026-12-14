@@ -22,7 +22,6 @@
       <a class="{% if admin_section == 'links' %}is-active{% endif %}" href="{% url 'core:admin_links' %}">Links</a>
       <a class="{% if admin_section == 'reports' %}is-active{% endif %}" href="{% url 'core:admin_reports' %}">Reports</a>
       <a class="{% if admin_section == 'domains' %}is-active{% endif %}" href="{% url 'core:admin_domains' %}">Domains</a>
-      <a class="{% if admin_section == 'api' %}is-active{% endif %}" href="{% url 'core:admin_api_usage' %}">API usage</a>
       <a class="{% if admin_section == 'activity' %}is-active{% endif %}" href="{% url 'core:admin_activity' %}">Activity</a>
       <a class="{% if admin_section == 'audit' %}is-active{% endif %}" href="{% url 'core:admin_audit' %}">Audit log</a>
     </nav>

@@ -13,7 +13,6 @@
   <div class="kpi"><div class="kpi__top">Clicks</div><div class="kpi__value" data-count="{{ totals.clicks }}">{{ totals.clicks|intcomma }}</div><div class="kpi__foot">{{ totals.clicks_week|intcomma }} this week</div></div>
   <div class="kpi"><div class="kpi__top">Open reports</div><div class="kpi__value" data-count="{{ totals.reports }}">{{ totals.reports }}</div><div class="kpi__foot"><a href="{% url 'core:admin_reports' %}" style="color:var(--accent-2)">Review queue</a></div></div>
   <div class="kpi"><div class="kpi__top">Disabled links</div><div class="kpi__value" data-count="{{ totals.disabled }}">{{ totals.disabled }}</div><div class="kpi__foot">Moderation actions</div></div>
-  <div class="kpi"><div class="kpi__top">Webhook failures</div><div class="kpi__value" data-count="{{ totals.webhook_failures }}">{{ totals.webhook_failures }}</div><div class="kpi__foot"><a href="{% url 'core:admin_api_usage' %}" style="color:var(--accent-2)">Delivery log</a></div></div>
 </div>
 
 <div class="dash-grid dash-grid--2" style="margin-top:18px">
