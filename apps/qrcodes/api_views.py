@@ -12,7 +12,7 @@ from apps.core.utils import absolute_short_url, client_ip, normalize_url, record
 from apps.links.models import ShortLink
 
 from .models import QRCode
-from .services import QRError, qr_data_uri, qr_png_bytes, qr_svg_bytes
+from .services import QRError, normalize_qr_target, qr_data_uri, qr_png_bytes, qr_svg_bytes
 
 MAX_GUEST_QRS = 25
 
@@ -21,7 +21,7 @@ def _serialize(request, qr: QRCode) -> dict:
     return {
         "id": qr.pk,
         "name": qr.name,
-        "target_url": qr.target_url,
+        "target_url": normalize_qr_target(qr.target_url),
         "fg_color": qr.fg_color,
         "bg_color": qr.bg_color,
         "size": qr.size,
@@ -80,6 +80,7 @@ class QRListCreateAPI(APIView):
                 target = normalize_url(raw_url)
             except UrlError as exc:
                 return api_error(str(exc), errors={"url": [str(exc)]})
+        target = normalize_qr_target(target)
 
         name = (data.get("name") or "QR code").strip()[:120] or "QR code"
         fg = data.get("fg_color") or "#080D19"
@@ -156,7 +157,7 @@ class QRPreviewAPI(APIView):
         data = request.data
         raw = data.get("url") or ""
         try:
-            target = normalize_url(raw)
+            target = normalize_qr_target(normalize_url(raw))
         except UrlError as exc:
             return api_error(str(exc), errors={"url": [str(exc)]})
         try:
@@ -177,12 +178,13 @@ def qr_image(request, qr_id):
     if not _can_access(request, qr):
         return HttpResponse(status=404)
     fmt = request.GET.get("format", "png").lower()
+    target = normalize_qr_target(qr.target_url)
     try:
         if fmt == "svg":
-            payload = qr_svg_bytes(qr.target_url, qr.fg_color, qr.bg_color, qr.size, qr.error_correction)
+            payload = qr_svg_bytes(target, qr.fg_color, qr.bg_color, qr.size, qr.error_correction)
             content_type = "image/svg+xml"
         else:
-            payload = qr_png_bytes(qr.target_url, qr.fg_color, qr.bg_color, qr.size, qr.error_correction)
+            payload = qr_png_bytes(target, qr.fg_color, qr.bg_color, qr.size, qr.error_correction)
             content_type = "image/png"
     except QRError:
         return HttpResponse(status=404)
@@ -196,12 +198,13 @@ def qr_download(request, qr_id):
     if not _can_access(request, qr):
         return HttpResponse(status=404)
     fmt = request.GET.get("format", "png").lower()
+    target = normalize_qr_target(qr.target_url)
     try:
         if fmt == "svg":
-            payload = qr_svg_bytes(qr.target_url, qr.fg_color, qr.bg_color, qr.size, qr.error_correction)
+            payload = qr_svg_bytes(target, qr.fg_color, qr.bg_color, qr.size, qr.error_correction)
             content_type, extension = "image/svg+xml", "svg"
         else:
-            payload = qr_png_bytes(qr.target_url, qr.fg_color, qr.bg_color, qr.size, qr.error_correction)
+            payload = qr_png_bytes(target, qr.fg_color, qr.bg_color, qr.size, qr.error_correction)
             content_type, extension = "image/png", "png"
     except QRError:
         return HttpResponse(status=404)

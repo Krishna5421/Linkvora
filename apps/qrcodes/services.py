@@ -2,8 +2,11 @@
 
 import io
 import re
+from urllib.parse import urlsplit, urlunsplit
 
 import segno
+
+from apps.core.utils import is_local_origin_host, public_origin
 
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 ERROR_LEVELS = {"L", "M", "Q", "H"}
@@ -22,12 +25,44 @@ def normalize_color(value: str, fallback: str) -> str:
     return fallback
 
 
+def normalize_qr_target(value: str) -> str:
+    """Repair old QR targets that stored a localhost origin.
+
+    Keeps the path/query intact and points the code at the public HTTPS origin
+    so existing saved codes scan correctly after the fix.
+    """
+    raw = (value or "").strip()
+    if not raw:
+        return ""
+    try:
+        parsed = urlsplit(raw)
+        host = (parsed.hostname or "").strip("[]").lower().rstrip(".")
+    except ValueError:
+        return raw
+    if parsed.scheme.lower() not in {"http", "https"} or not host:
+        return raw
+    if not is_local_origin_host(host):
+        return raw
+    origin = urlsplit(public_origin())
+    return urlunsplit(("https", origin.netloc, parsed.path or "/", parsed.query, parsed.fragment))
+
+
 def _make(data: str, ecc: str):
     data = (data or "").strip()
     if not data:
         raise QRError("There's nothing to encode yet — add a URL first.")
     if len(data) > 2000:
         raise QRError("That URL is too long to encode in a QR code.")
+    try:
+        parsed = urlsplit(data)
+    except ValueError:
+        parsed = None
+    if (
+        parsed is not None
+        and parsed.scheme.lower() in {"http", "https"}
+        and is_local_origin_host(parsed.hostname or "")
+    ):
+        raise QRError("QR codes must point to a public web address.")
     level = (ecc or "M").upper()
     if level not in ERROR_LEVELS:
         level = "M"

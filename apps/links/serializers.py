@@ -160,6 +160,7 @@ class LinkUpdateSerializer(serializers.Serializer):
         return attrs
 
     def update(self, instance, validated_data):
+        old_alias = instance.alias
         if "url" in validated_data:
             instance.original_url = self._normalized
         if "alias" in validated_data:
@@ -184,6 +185,11 @@ class LinkUpdateSerializer(serializers.Serializer):
         if self._campaign_marker:
             instance.campaign = self._campaign
         instance.save()
+        if instance.alias != old_alias:
+            # Keep saved QR codes pointed at the current short-link route.
+            from apps.qrcodes.models import QRCode
+
+            QRCode.objects.filter(link=instance).update(target_url=instance.public_url)
         return instance
 
 

@@ -40,7 +40,12 @@
   const aliasHint = document.getElementById("tool-alias-hint");
   const aliasPrefix = document.getElementById("tool-alias-prefix");
 
-  if (aliasPrefix) aliasPrefix.textContent = window.location.host + "/";
+  if (aliasPrefix) {
+    const origin = (aliasPrefix.dataset.origin || window.location.host)
+      .replace(/^https?:\/\//, "")
+      .replace(/\/$/, "");
+    aliasPrefix.textContent = origin + "/";
+  }
   if (aliasHint) aliasHint.textContent = "Letters, numbers, hyphens and underscores.";
 
   let lastShortUrl = "";

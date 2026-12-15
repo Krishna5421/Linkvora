@@ -258,7 +258,7 @@ Copy `.env.example`. Required in production:
 | `SECRET_KEY` | yes | Django signing; the app refuses `DEBUG=False` without it |
 | `DEBUG` | yes | `False` |
 | `ALLOWED_HOSTS` | yes | Comma-separated hostnames (`linkvora.app,.vercel.app`) |
-| `SITE_URL` | yes | Public origin for short links, emails and canonical tags |
+| `SITE_URL` | yes | Public HTTPS origin for short links, QR codes, emails and canonical tags; set `https://linkvoraurl.vercel.app`. Loopback/localhost values are ignored and fall back to that production URL |
 | `CANONICAL_URL` | optional | Defaults to `SITE_URL` |
 | `CSRF_TRUSTED_ORIGINS` | yes | `https://your-domain,https://*.vercel.app` |
 | `DATABASE_URL` | yes | Supabase pooled URI (port 6543) |

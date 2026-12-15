@@ -23,6 +23,8 @@ BOT_RE = re.compile(
     re.IGNORECASE,
 )
 PRIVATE_SUFFIXES = (".local", ".localhost", ".internal", ".home", ".lan", ".test")
+PUBLIC_FALLBACK_ORIGIN = "https://linkvoraurl.vercel.app"
+LOCAL_ORIGIN_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1", "testserver"}
 
 
 class UrlError(ValueError):
@@ -267,12 +269,67 @@ def log_audit(actor, action: str, obj=None, detail: str = "", request=None) -> N
         pass
 
 
+def is_local_origin_host(host: str) -> bool:
+    """True for loopback, private and local-only hostnames/IPs."""
+    host = (host or "").strip("[]").lower().rstrip(".")
+    if not host or host in LOCAL_ORIGIN_HOSTS:
+        return True
+    if host.endswith((".localhost", ".local", ".internal", ".home", ".lan")):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return not ip.is_global
+
+
+def clean_public_origin(value: str) -> str:
+    """Return a safe HTTPS public origin, or empty for local/invalid input."""
+    raw = (value or "").strip().rstrip("/")
+    if not raw:
+        return ""
+    try:
+        parsed = urlsplit(raw)
+        host = (parsed.hostname or "").strip("[]").lower().rstrip(".")
+        port = parsed.port
+    except ValueError:
+        return ""
+    scheme = parsed.scheme.lower()
+    if scheme not in {"http", "https"} or not host or parsed.username or parsed.password:
+        return ""
+    if is_local_origin_host(host):
+        return ""
+    netloc = f"[{host}]" if ":" in host else host
+    if port and not (
+        (scheme == "https" and port == 443) or (scheme == "http" and port == 80)
+    ):
+        netloc = f"{netloc}:{port}"
+    return f"https://{netloc}"
+
+
+def public_origin(request=None) -> str:
+    """Canonical HTTPS origin for links and QR codes.
+
+    Configured SITE_URL wins when it is a public host. Loopback, local or
+    malformed values are skipped so localhost can never reach a scanned QR.
+    """
+    candidates = [getattr(settings, "SITE_URL", ""), getattr(settings, "CANONICAL_URL", "")]
+    if request is not None:
+        try:
+            candidates.append(request.build_absolute_uri("/"))
+        except Exception:
+            pass
+    candidates.append(getattr(settings, "DEFAULT_PUBLIC_URL", PUBLIC_FALLBACK_ORIGIN))
+    for candidate in candidates:
+        origin = clean_public_origin(candidate)
+        if origin:
+            return origin
+    return PUBLIC_FALLBACK_ORIGIN
+
+
 def absolute_short_url(request, alias: str) -> str:
     """Absolute short URL respecting configured SITE_URL behind proxies."""
-    base = settings.SITE_URL
-    if not base:
-        base = request.build_absolute_uri("/").rstrip("/") if request else ""
-    return f"{base}/{alias}/"
+    return f"{public_origin(request)}/{alias}/"
 
 
 def format_count(value) -> str:

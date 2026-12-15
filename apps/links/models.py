@@ -168,8 +168,9 @@ class ShortLink(models.Model):
 
     @property
     def public_url(self) -> str:
-        base = settings.SITE_URL
-        return f"{base}/{self.alias}/" if base else f"/{self.alias}/"
+        from apps.core.utils import public_origin
+
+        return f"{public_origin()}/{self.alias}/"
 
     def archive(self) -> None:
         self.status = self.STATUS_ARCHIVED

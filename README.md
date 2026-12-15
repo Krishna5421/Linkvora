@@ -268,7 +268,7 @@ See `.env.example`. The important ones:
 | `SECRET_KEY` | Required, long random string in production |
 | `DEBUG` | `False` in production |
 | `ALLOWED_HOSTS` | Comma-separated hostnames |
-| `SITE_URL` | Public origin used for absolute short links |
+| `SITE_URL` | Public HTTPS origin for short links, QR codes, emails and canonical tags (loopback values are rejected) |
 | `DATABASE_URL` | Supabase PostgreSQL URI (use the pooled 6543 URI on Vercel) |
 | `CSRF_TRUSTED_ORIGINS` | Origins allowed to post |
 | `REDIS_URL` | Optional shared cache for rate limits |

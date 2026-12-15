@@ -28,7 +28,7 @@
           <select class="select" id="qr-link">
             <option value="">— Choose a link (optional) —</option>
             {% for link in links %}
-              <option value="{{ link.pk }}" data-url="{{ request.scheme }}://{{ request.get_host }}/{{ link.alias }}/">/{{ link.alias }}/ — {{ link.description|default:link.original_url|truncatechars:52 }}</option>
+              <option value="{{ link.pk }}" data-url="{{ link.public_url }}">/{{ link.alias }}/ — {{ link.description|default:link.original_url|truncatechars:52 }}</option>
             {% endfor %}
           </select>
         </div>
