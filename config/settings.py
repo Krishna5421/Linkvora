@@ -6,9 +6,11 @@ project starts with zero setup; production reads a PostgreSQL (Supabase) URL fro
 ``DATABASE_URL`` and refuses to boot without a real ``SECRET_KEY``.
 """
 
+import ipaddress
 import mimetypes
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import dj_database_url
 from dotenv import load_dotenv
@@ -53,7 +55,45 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver,.verce
 
 SITE_NAME = "Linkvora"
 SITE_TAGLINE = "Long Links. Short Stories."
-SITE_URL = env("SITE_URL", "").rstrip("/")
+
+# Public origin used in short links, QR codes, emails and canonical tags. A
+# loopback/local value in the environment must never leak into a public URL.
+DEFAULT_PUBLIC_URL = "https://linkvoraurl.vercel.app"
+
+
+def _public_origin(value: str, fallback: str) -> str:
+    raw = (value or "").strip().rstrip("/")
+    if not raw:
+        return fallback
+    try:
+        parsed = urlsplit(raw)
+        host = (parsed.hostname or "").strip("[]").lower().rstrip(".")
+        port = parsed.port
+    except ValueError:
+        return fallback
+    scheme = parsed.scheme.lower()
+    if scheme not in {"http", "https"} or not host or parsed.username or parsed.password:
+        return fallback
+    if host in {"localhost", "127.0.0.1", "0.0.0.0", "::1", "testserver"} or host.endswith(
+        (".localhost", ".local", ".internal", ".home", ".lan")
+    ):
+        return fallback
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if ip is not None and not ip.is_global:
+        return fallback
+    netloc = f"[{host}]" if ":" in host else host
+    if port and not (
+        (scheme == "https" and port == 443) or (scheme == "http" and port == 80)
+    ):
+        netloc = f"{netloc}:{port}"
+    # Public origins always use HTTPS so scanned QR codes open a secure URL.
+    return f"https://{netloc}"
+
+
+SITE_URL = _public_origin(env("SITE_URL", ""), DEFAULT_PUBLIC_URL)
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -91,6 +131,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.core.middleware.GuestSessionMiddleware",
+    "apps.core.middleware.RequireVerifiedEmailMiddleware",
 ]
 
 TEMPLATES = [
@@ -258,7 +299,7 @@ PASSWORD_RESET_TIMEOUT = 60 * 60 * 3
 # ---------------------------------------------------------------------------
 # Canonical origin (absolute URLs, emails, short links)
 # ---------------------------------------------------------------------------
-CANONICAL_URL = (SITE_URL or env("CANONICAL_URL", "")).rstrip("/")
+CANONICAL_URL = _public_origin(env("CANONICAL_URL", ""), SITE_URL)
 
 # ---------------------------------------------------------------------------
 # Uptime / health checks

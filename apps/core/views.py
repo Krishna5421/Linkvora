@@ -13,11 +13,12 @@ from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
+from .forms import CONTACT_CATEGORIES, CONTACT_CATEGORY_LABELS, ContactForm
 from .guests import get_guest_session
 from .mailer import send_email
 from .models import ReportedLink
 from .ratelimit import check_rate_limit, rate_identity
-from .utils import client_ip
+from .utils import client_ip, public_origin
 
 logger = logging.getLogger("linkvora")
 
@@ -35,15 +36,17 @@ def landing(request):
         )
 
     # The hero QR is identical for every visitor, so render it once per process
-    # instead of rebuilding the PNG on every landing page request.
-    hero_qr = cache.get("lv:hero_qr")
+    # instead of rebuilding the PNG on every landing page request. The cache key
+    # includes the origin so an old localhost QR can never be reused.
+    hero_origin = public_origin(request)
+    hero_cache_key = f"lv:hero_qr:{hero_origin}"
+    hero_qr = cache.get(hero_cache_key)
     if not hero_qr:
         try:
             from apps.qrcodes.services import qr_data_uri
 
-            target = settings.SITE_URL or request.build_absolute_uri("/")
-            hero_qr = qr_data_uri(target, "#080D19", "#FFFFFF", 360, "M")
-            cache.set("lv:hero_qr", hero_qr, 60 * 60 * 24)
+            hero_qr = qr_data_uri(hero_origin, "#080D19", "#FFFFFF", 360, "M")
+            cache.set(hero_cache_key, hero_qr, 60 * 60 * 24)
         except Exception:  # QR art is decorative; never block the landing page
             hero_qr = ""
 
@@ -88,9 +91,12 @@ def about(request):
         request,
         "public/about.html",
         {
-            "page_title": "About Linkvora",
-            "meta_description": "Why Linkvora exists, how it handles your data, and what it refuses to do.",
-            "body_class": "page-about",
+            "page_title": "About Linkvora — Link management without the noise",
+            "meta_description": (
+                "What Linkvora is, why it exists, what it helps you do with links, and how it "
+                "approaches simplicity, reliability, privacy and performance."
+            ),
+            "body_class": "page-public",
         },
     )
 
@@ -100,7 +106,11 @@ def privacy(request):
     return render(
         request,
         "public/privacy.html",
-        {"page_title": "Privacy Policy — Linkvora", "body_class": "page-legal"},
+        {
+            "page_title": "Privacy Policy — Linkvora",
+            "meta_description": "What Linkvora stores, why it stores it, how long it is kept, and the controls you have over your data.",
+            "body_class": "page-public",
+        },
     )
 
 
@@ -109,16 +119,85 @@ def terms(request):
     return render(
         request,
         "public/terms.html",
-        {"page_title": "Terms of Service — Linkvora", "body_class": "page-legal"},
+        {
+            "page_title": "Terms of Service — Linkvora",
+            "meta_description": "The terms that apply when you use Linkvora to shorten, manage and analyse links.",
+            "body_class": "page-public",
+        },
     )
 
 
-@require_GET
+@ensure_csrf_cookie
 def contact(request):
+    """Contact page with a rate-limited message form."""
+    valid_categories = {key for key, _ in CONTACT_CATEGORIES}
+    requested_category = (request.GET.get("category") or "").strip()
+    initial = {"category": requested_category} if requested_category in valid_categories else {}
+
+    form = ContactForm(initial=initial)
+    success = False
+    email_ready = bool(settings.EMAIL_CONFIGURED and (settings.SUPPORT_EMAIL or "").strip())
+
+    if request.method == "POST":
+        limit = check_rate_limit("contact", f"ip:{client_ip(request)}", 5, 3600)
+        if not limit.allowed:
+            form = ContactForm(request.POST)
+            form.add_error(
+                None,
+                "Too many messages from this network. Please wait a little while and try again.",
+            )
+        elif (request.POST.get("website") or "").strip():
+            # Spam trap was filled: accept the request without sending anything.
+            success = True
+            form = ContactForm()
+        else:
+            form = ContactForm(request.POST)
+            if form.is_valid():
+                if not email_ready:
+                    form.add_error(
+                        None,
+                        "Online messages are temporarily unavailable. Please use the contact options on this page.",
+                    )
+                else:
+                    data = form.cleaned_data
+                    category_label = CONTACT_CATEGORY_LABELS[data["category"]]
+                    sent = send_email(
+                        "contact",
+                        settings.SUPPORT_EMAIL,
+                        subject=f"Contact form — {category_label}",
+                        context={
+                            "name": data["name"],
+                            "email": data["email"],
+                            "category_label": category_label,
+                            "message": data["message"],
+                            "submitted_at": timezone.localtime().strftime("%d %b %Y, %H:%M %Z"),
+                            "preheader": f"New message from {data['name']} ({category_label}).",
+                        },
+                        reply_to=data["email"],
+                    )
+                    if sent:
+                        success = True
+                        form = ContactForm()
+                    else:
+                        form.add_error(
+                            None,
+                            "We couldn't send your message right now. Please try again, or use the email options on this page.",
+                        )
+
     return render(
         request,
         "public/contact.html",
-        {"page_title": "Contact Linkvora", "body_class": "page-legal"},
+        {
+            "form": form,
+            "contact_success": success,
+            "form_available": email_ready,
+            "page_title": "Contact — Linkvora",
+            "meta_description": (
+                "Contact Linkvora for general questions, technical support, abuse reports, "
+                "security vulnerability disclosure and feedback."
+            ),
+            "body_class": "page-public",
+        },
     )
 
 
@@ -207,13 +286,35 @@ def report_link(request):
         error = "We couldn't find that link. Please check the short address and try again."
         if wants_json:
             return JsonResponse({"success": False, "message": error, "errors": {"alias": [error]}}, status=404)
-        return render(request, "errors/404.html", {"message": error}, status=404)
+        return render(
+            request,
+            "public/report.html",
+            {
+                "link": None,
+                "error": error,
+                "reasons": ReportedLink.REASON_CHOICES,
+                "page_title": "Report a link — Linkvora",
+                "body_class": "page-public",
+            },
+            status=404,
+        )
 
     if reason not in valid_reasons:
         error = "Please choose a reason for the report."
         if wants_json:
             return JsonResponse({"success": False, "message": error, "errors": {"reason": [error]}}, status=400)
-        return render(request, "public/report.html", {"link": link, "error": error}, status=400)
+        return render(
+            request,
+            "public/report.html",
+            {
+                "link": link,
+                "reasons": ReportedLink.REASON_CHOICES,
+                "error": error,
+                "page_title": "Report a link — Linkvora",
+                "body_class": "page-public",
+            },
+            status=400,
+        )
 
     report = ReportedLink.objects.create(
         link=link,
@@ -226,7 +327,16 @@ def report_link(request):
     success = "Thank you. Our trust and safety team will review this link."
     if wants_json:
         return JsonResponse({"success": True, "message": success, "data": {}})
-    return render(request, "public/report.html", {"link": link, "success": success})
+    return render(
+        request,
+        "public/report.html",
+        {
+            "link": link,
+            "success": success,
+            "page_title": "Report a link — Linkvora",
+            "body_class": "page-public",
+        },
+    )
 
 
 def _notify_report(report) -> None:
@@ -273,7 +383,8 @@ def report_form(request):
             "link": link,
             "reasons": ReportedLink.REASON_CHOICES,
             "page_title": "Report a link — Linkvora",
-            "body_class": "page-legal",
+            "meta_description": "Report a short link that is used for phishing, malware, spam or impersonation.",
+            "body_class": "page-public",
         },
     )
 
