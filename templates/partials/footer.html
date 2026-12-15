@@ -12,14 +12,18 @@
         <p class="small muted" style="margin-top:12px;max-width:32ch">
           Long links. Short stories. Shorten, customise, organise and understand every link from one platform.
         </p>
-        <p class="tiny muted" style="margin-top:14px">Built with Django, PostgreSQL and a lot of care.</p>
+        <p class="tiny muted" style="margin-top:14px">
+          Free to use. No billing, no third-party ad tracking.
+        </p>
       </div>
 
       <div class="footer-col">
         <h4>Product</h4>
         <a href="{% url 'core:landing' %}#features">Features</a>
-        <a href="{% url 'core:tools' %}">Free tools</a>
         <a href="{% url 'core:landing' %}#how">How it works</a>
+        <a href="{% url 'core:tools' %}">Free tools</a>
+        <a href="{% url 'core:landing' %}#faq">FAQ</a>
+        <a href="{% url 'core:landing' %}#security">Security &amp; privacy</a>
         {% if is_authed %}
           <a href="{% url 'links:dashboard' %}">Dashboard</a>
         {% else %}
@@ -31,9 +35,13 @@
         <h4>Company</h4>
         <a href="{% url 'core:about' %}">About</a>
         <a href="{% url 'core:contact' %}">Contact</a>
-        <a href="{% url 'core:privacy' %}">Privacy policy</a>
-        <a href="{% url 'core:terms' %}">Terms of service</a>
         <a href="{% url 'core:report' %}">Report a link</a>
+      </div>
+
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="{% url 'core:terms' %}">Terms of Service</a>
+        <a href="{% url 'core:privacy' %}">Privacy Policy</a>
       </div>
     </div>
 

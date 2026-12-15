@@ -1,105 +1,188 @@
-{% extends "base.html" %}
+{% extends "public/_layout.html" %}
 
-{% block content %}
-<div class="container">
-  <header class="page-hero">
-    <span class="eyebrow">About Linkvora</span>
-    <h1 style="margin-top:14px">Links deserve better than a redirect.</h1>
-    <p class="muted">
-      Linkvora started with a simple irritation: a URL shortener that gave you a smaller link and
-      nothing else. No control, no clarity, no idea what happened after someone clicked. So we built
-      the platform we wanted — one that treats a link as a small piece of infrastructure with a life
-      of its own.
-    </p>
-  </header>
+{% block crumb %}About{% endblock %}
 
-  <section class="section--tight">
-    <div class="grid grid--3">
-      <article class="card" data-reveal>
-        <span class="icon-chip"><i data-lucide="target"></i></span>
-        <h3 style="margin:14px 0 8px">Useful before impressive</h3>
-        <p class="small">Every animation, card and chart exists to help you understand or act on a link. If it doesn't, it doesn't ship.</p>
-      </article>
-      <article class="card" data-reveal>
-        <span class="icon-chip"><i data-lucide="lock"></i></span>
-        <h3 style="margin:14px 0 8px">Privacy is a feature</h3>
-        <p class="small">No geographic tracking, no raw IP storage, no third-party analytics pixels. Visitors are numbers, not profiles.</p>
-      </article>
-      <article class="card" data-reveal>
-        <span class="icon-chip"><i data-lucide="layers"></i></span>
-        <h3 style="margin:14px 0 8px">One coherent system</h3>
-        <p class="small">Shortening, QR codes, UTM tools, folders, campaigns and analytics share the same data model — so nothing feels bolted on.</p>
-      </article>
-    </div>
-  </section>
+{% block hero %}
+  <span class="eyebrow">About Linkvora</span>
+  <h1>A calm, capable home for every link you share.</h1>
+  <p class="public-hero__lede">
+    Linkvora turns long URLs into short, controllable links — then shows you what happens
+    after someone clicks. It is built for people who want clear answers without a heavy
+    marketing suite.
+  </p>
+{% endblock %}
 
-  <section class="section--tight">
-    <div class="section-head">
-      <span class="eyebrow">Principles</span>
-      <h2>How we make decisions</h2>
-    </div>
-    <div class="about-grid">
-      <article class="principle" data-reveal>
-        <span class="principle__num">01</span>
-        <h3>Shortening works without an account</h3>
-        <p>A visitor should get a working link in seconds. Accounts add value; they are never a toll gate.</p>
-      </article>
-      <article class="principle" data-reveal>
-        <span class="principle__num">02</span>
-        <h3>No fake numbers</h3>
-        <p>Every statistic on a dashboard comes from the database. Empty states are honest, not filled with demo data.</p>
-      </article>
-      <article class="principle" data-reveal>
-        <span class="principle__num">03</span>
-        <h3>Failures are explained</h3>
-        <p>Expired, disabled, protected, missing — each has its own page with clear language and a next step.</p>
-      </article>
-      <article class="principle" data-reveal>
-        <span class="principle__num">04</span>
-        <h3>Security is structural</h3>
-        <p>HTTPS-only destinations, hashed passwords, CSRF on every mutation.</p>
-      </article>
-      <article class="principle" data-reveal>
-        <span class="principle__num">05</span>
-        <h3>Motion with a purpose</h3>
-        <p>Animations respect reduced-motion settings, pause offscreen, and never block the interface.</p>
-      </article>
-      <article class="principle" data-reveal>
-        <span class="principle__num">06</span>
-        <h3>No dark patterns</h3>
-        <p>No billing, no lock-in, no “upgrade to see your data”. Deleting a link is reversible; deleting an account explains exactly what goes.</p>
-      </article>
-    </div>
-  </section>
-
-  <section class="section--tight">
-    <div class="card">
-      <h2 style="font-size:1.3rem;margin-bottom:10px">What Linkvora is built with</h2>
-      <p class="small muted" style="margin-bottom:16px">
-        Boring, reliable technology in the places that matter, and modern presentation on top.
-      </p>
-      <div class="cluster">
-        <span class="tag"><i data-lucide="server"></i> Django 6</span>
-        <span class="tag"><i data-lucide="database"></i> PostgreSQL / Supabase</span>
-        <span class="tag"><i data-lucide="braces"></i> Django REST Framework</span>
-        <span class="tag"><i data-lucide="file-code-2"></i> HTML, CSS, vanilla JS</span>
-        <span class="tag"><i data-lucide="chart-line"></i> Chart.js</span>
-        <span class="tag"><i data-lucide="sparkles"></i> GSAP + Three.js</span>
-        <span class="tag"><i data-lucide="qr-code"></i> Segno QR</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="section--tight" id="contact-block">
-    <div class="card" style="display:flex;gap:18px;justify-content:space-between;align-items:center;flex-wrap:wrap">
+{% block body %}
+<div class="about-sections">
+  <section class="about-block" aria-labelledby="about-what-title">
+    <div class="about-prose">
       <div>
-        <h3>Something not right?</h3>
-        <p class="small muted">Report a suspicious link, or tell us what's missing.</p>
+        <span class="eyebrow">What Linkvora is</span>
+        <h2 id="about-what-title">A link is more than a shorter string.</h2>
+        <p>
+          Linkvora is a URL management platform. It shortens links, gives them memorable
+          aliases, turns them into QR codes, organises them into folders and campaigns, and
+          records how people interact with them — all in one place.
+        </p>
+        <p>
+          Every short link is treated as a small piece of infrastructure. It has a status, an
+          optional password, an optional expiry date and its own click history. If something
+          changes, Linkvora explains what happened instead of showing a silent error or a
+          broken redirect.
+        </p>
       </div>
-      <div class="cluster">
-        <a class="btn btn--outline" href="{% url 'core:report' %}">Report a link</a>
-        <a class="btn btn--primary" href="{% url 'core:contact' %}">Contact us</a>
-      </div>
+
+      <aside class="about-facts" aria-label="Linkvora at a glance">
+        <p class="about-facts__title">At a glance</p>
+        <ul>
+          <li><i data-lucide="check" aria-hidden="true"></i><span>Shorten and manage links without an account, or sign in to save them.</span></li>
+          <li><i data-lucide="check" aria-hidden="true"></i><span>Analytics record clicks, devices, browsers and referrers — never visitor locations.</span></li>
+          <li><i data-lucide="check" aria-hidden="true"></i><span>No billing, no subscriptions, no third-party ad tracking.</span></li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <section class="about-block" aria-labelledby="about-why-title">
+    <div class="about-block__head">
+      <span class="eyebrow">Why it exists</span>
+      <h2 id="about-why-title">Shortening is easy. Understanding what happens next is harder.</h2>
+      <p>
+        Most link tools stop after the redirect. A short address is created, and the rest —
+        what was clicked, from which device, whether the link still works, which campaign it
+        belongs to — is either hidden, spread across tools or collected with invasive tracking.
+      </p>
+    </div>
+
+    <div class="about-cards">
+      <article class="about-card">
+        <span class="icon-chip" aria-hidden="true"><i data-lucide="activity"></i></span>
+        <h3>Clarity after the click</h3>
+        <p>Clicks, estimated unique visitors, devices, browsers and referrers appear in a dashboard built from your real data — no placeholder numbers.</p>
+      </article>
+      <article class="about-card">
+        <span class="icon-chip icon-chip--cyan" aria-hidden="true"><i data-lucide="folder-tree"></i></span>
+        <h3>Order as links multiply</h3>
+        <p>Search, filter, sort, archive and restore. Folders and campaigns keep launches and everyday links from turning into a loose list.</p>
+      </article>
+      <article class="about-card">
+        <span class="icon-chip" aria-hidden="true"><i data-lucide="shield-check"></i></span>
+        <h3>Controls that fit real sharing</h3>
+        <p>Add a password, set an expiry date, or disable a link when it should stop working. Each state has a clear, helpful page.</p>
+      </article>
+      <article class="about-card">
+        <span class="icon-chip icon-chip--cyan" aria-hidden="true"><i data-lucide="eye-off"></i></span>
+        <h3>Privacy without flying blind</h3>
+        <p>You see the patterns you need for decisions, without geographic profiles, raw click IP addresses or advertising pixels.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="about-block" aria-labelledby="about-capabilities-title">
+    <div class="about-block__head">
+      <span class="eyebrow">What you can do</span>
+      <h2 id="about-capabilities-title">One place for the whole life of a link</h2>
+      <p>The main tools work together on the same data, so you do not have to move links between separate products.</p>
+    </div>
+
+    <div class="about-capabilities">
+      <article class="capability">
+        <h3>Create and customise</h3>
+        <ul>
+          <li>Shorten HTTP and HTTPS links with strict URL validation.</li>
+          <li>Claim custom aliases with live availability checks.</li>
+          <li>Generate QR codes with custom colours, size and error correction; download PNG or SVG.</li>
+          <li>Set expiry dates or protect a link with a password.</li>
+        </ul>
+      </article>
+      <article class="capability">
+        <h3>Organise and find</h3>
+        <ul>
+          <li>Group links in folders and campaigns.</li>
+          <li>Search, filter, sort, archive, restore and duplicate links.</li>
+          <li>Import links created as a guest when you register in the same browser.</li>
+        </ul>
+      </article>
+      <article class="capability">
+        <h3>Measure and understand</h3>
+        <ul>
+          <li>See clicks over 24 hours, 7, 30 or 90 days, or a custom range.</li>
+          <li>Break down traffic by device, operating system, browser and referrer.</li>
+          <li>Estimate unique visitors with salted, non-reversible pseudonyms.</li>
+          <li>Export link analytics as CSV and manage in-app notifications.</li>
+        </ul>
+      </article>
+      <article class="capability">
+        <h3>Publish and share</h3>
+        <ul>
+          <li>Build UTM campaign URLs that keep existing query parameters.</li>
+          <li>Publish a link-in-bio page at <span class="mono">/@username</span> with themes and click counts.</li>
+          <li>Use the free tools — shortening, QR and UTM builder — without an account.</li>
+          <li>Confirm new accounts and email changes with a 6-digit email code.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="about-block" aria-labelledby="about-built-title">
+    <div class="about-block__head">
+      <span class="eyebrow">How it is built</span>
+      <h2 id="about-built-title">Simple on the surface. Careful underneath.</h2>
+      <p>Four ideas guide the product and the way it is engineered.</p>
+    </div>
+
+    <div class="about-principles">
+      <article class="principle-row">
+        <span class="principle-row__num" aria-hidden="true">01</span>
+        <div>
+          <h3>Simplicity</h3>
+          <p>Every screen should explain itself. Shortening works without an account, empty states are honest, and actions have clear results. If a feature does not help you understand or manage a link, it does not belong in the interface.</p>
+        </div>
+      </article>
+      <article class="principle-row">
+        <span class="principle-row__num" aria-hidden="true">02</span>
+        <div>
+          <h3>Reliability</h3>
+          <p>Redirects are fast and predictable. Validation rejects unsafe schemes and private network targets. Password gates, expiry dates and moderation states all return clear status pages instead of silent failures.</p>
+        </div>
+      </article>
+      <article class="principle-row">
+        <span class="principle-row__num" aria-hidden="true">03</span>
+        <div>
+          <h3>Privacy</h3>
+          <p>Click events store a timestamp, referrer hostname, device class, browser family and a salted visitor pseudonym — not raw IP addresses. Passwords and email codes are hashed, and accounts can be deleted from Security settings.</p>
+        </div>
+      </article>
+      <article class="principle-row">
+        <span class="principle-row__num" aria-hidden="true">04</span>
+        <div>
+          <h3>Performance</h3>
+          <p>Pages are rendered on the server with lightweight JavaScript on top. Charts and motion load only where they are used, and animations respect the reduced-motion setting so low-powered devices stay responsive.</p>
+        </div>
+      </article>
+    </div>
+
+    <p class="about-stack-label">Built with</p>
+    <ul class="about-stack" aria-label="Technology used">
+      <li>Django 6</li>
+      <li>PostgreSQL</li>
+      <li>Django REST Framework</li>
+      <li>Server-rendered HTML and CSS</li>
+      <li>Vanilla JavaScript</li>
+      <li>Chart.js</li>
+      <li>Segno QR</li>
+      <li>Brevo transactional email</li>
+    </ul>
+  </section>
+
+  <section class="public-cta" aria-labelledby="about-cta-title">
+    <div>
+      <h2 id="about-cta-title">See what Linkvora does with a real link</h2>
+      <p>Try the free tools without an account, or create one to keep your links, folders and analytics together.</p>
+    </div>
+    <div class="form-actions">
+      <a class="btn btn--primary" href="{% url 'core:tools' %}">Try the free tools</a>
+      <a class="btn btn--outline" href="{% url 'core:contact' %}">Contact us</a>
     </div>
   </section>
 </div>

@@ -1,0 +1,15 @@
+New contact message
+
+A new message was sent through the Linkvora contact form at {{ submitted_at }}.
+
+Topic: {{ category_label }}
+Name: {{ name }}
+Email: {{ email }}
+
+Message:
+{{ message }}
+
+Reply directly to this email to answer {{ name }}. Their address is set as the
+reply-to.
+
+— Linkvora

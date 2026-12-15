@@ -1,0 +1,29 @@
+{% extends "public/_layout.html" %}
+
+{% block hero %}
+  <span class="eyebrow">{% block legal_eyebrow %}Legal{% endblock %}</span>
+  <h1>{% block legal_title %}{% endblock %}</h1>
+  <p class="public-hero__lede">{% block legal_lede %}{% endblock %}</p>
+  <p class="doc-meta">{% block legal_meta %}{% endblock %}</p>
+{% endblock %}
+
+{% block body %}
+<div class="doc-layout">
+  <aside class="doc-toc" aria-label="On this page">
+    <p class="doc-toc__title">On this page</p>
+    <nav class="doc-toc__nav">
+      {% block toc %}{% endblock %}
+    </nav>
+  </aside>
+
+  <article class="doc-body">
+    {% block doc %}{% endblock %}
+    <p class="doc-backtop">
+      <a href="#top">
+        Back to top
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </a>
+    </p>
+  </article>
+</div>
+{% endblock %}

@@ -34,6 +34,7 @@ def site(request):
         "theme_preference": theme,
         "unread_notifications": unread,
         "is_authed": is_authed,
+        "support_email": (settings.SUPPORT_EMAIL or "").strip(),
         "email_configured": settings.EMAIL_CONFIGURED,
         "current_path": request.path,
         "debug": settings.DEBUG,

@@ -69,7 +69,7 @@
     </div>
 
     <div class="hero__hosts">
-      <span>Trusted for</span>
+      <span>Built for</span>
       <span class="dot"></span><span>marketing campaigns</span>
       <span class="dot"></span><span>creator bios</span>
       <span class="dot"></span><span>documentation</span>
@@ -175,7 +175,7 @@
     <div class="section-head" data-reveal>
       <span class="eyebrow">Everything included</span>
       <h2>One platform for the whole life of a link</h2>
-      <p>Ten building blocks that work together — no add-ons, no paywalls, no fake features.</p>
+      <p>Everything works together — no add-ons, no paywalls, no fake features.</p>
     </div>
 
     <div class="grid grid--3">
@@ -317,7 +317,12 @@
       <article class="security-card" data-reveal>
         <span class="icon-chip"><i data-lucide="eye-off"></i></span>
         <h3>Privacy-first analytics</h3>
-        <p>No raw IP addresses, no country or city tracking. Unique visitors are salted, non-reversible estimates.</p>
+        <p>No raw IP addresses stored on click events, no country or city tracking. Unique visitors are salted, non-reversible estimates.</p>
+      </article>
+      <article class="security-card" data-reveal>
+        <span class="icon-chip"><i data-lucide="mail-check"></i></span>
+        <h3>Verified accounts, safer sessions</h3>
+        <p>New accounts confirm a 6-digit email code. Codes are hashed, expire after 10 minutes and stop working after five wrong attempts. Sessions use HttpOnly cookies, forms use CSRF protection and sensitive actions are rate-limited.</p>
       </article>
     </div>
   </div>
@@ -354,6 +359,14 @@
       <details data-reveal>
         <summary>Is there a paid plan?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
         <div class="faq__answer">No. Linkvora has no billing, subscriptions or payment gateways. Every feature on this site is available without paying.</div>
+      </details>
+      <details data-reveal>
+        <summary>Do I need to verify my email?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+        <div class="faq__answer">Yes. New accounts enter a 6-digit code sent to their email before the dashboard opens. The code expires after 10 minutes, can be resent after 60 seconds and stops working after five wrong attempts. Once verified, you sign in with email or username and password — no code is needed again.</div>
+      </details>
+      <details data-reveal>
+        <summary>How do I change my email or delete my account?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+        <div class="faq__answer">Change your email on the Profile page. Linkvora sends a 6-digit code to the new address and keeps your current email active until you verify it. Delete your account from Security settings with your password; your links, QR codes, folders, campaigns, bio page and analytics are removed. Read the <a href="{% url 'core:privacy' %}">Privacy Policy</a> for the full details.</div>
       </details>
     </div>
   </div>

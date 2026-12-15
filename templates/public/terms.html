@@ -1,59 +1,206 @@
-{% extends "base.html" %}
+{% extends "public/_legal.html" %}
 
-{% block content %}
-<div class="container">
-  <article class="legal">
-    <h1>Terms of service</h1>
-    <p class="legal__meta">Last updated: 6 December 2026</p>
+{% block crumb %}Terms of Service{% endblock %}
+{% block legal_eyebrow %}Legal{% endblock %}
+{% block legal_title %}Terms of Service{% endblock %}
+{% block legal_lede %}The rules for using Linkvora to shorten, manage and analyse links.{% endblock %}
+{% block legal_meta %}Last updated: 15 December 2026{% endblock %}
 
-    <h2>Using Linkvora</h2>
-    <p>
-      You may shorten links and use the free tools without an account. You are responsible for the
-      destinations you create and for keeping your account credentials secure.
-    </p>
+{% block toc %}
+  <a href="#acceptance">1. Introduction and acceptance</a>
+  <a href="#accounts">2. Accounts and responsibilities</a>
+  <a href="#acceptable-use">3. Acceptable use</a>
+  <a href="#prohibited">4. Prohibited activities</a>
+  <a href="#links">5. Links and link management</a>
+  <a href="#termination">6. Suspension and termination</a>
+  <a href="#availability">7. Service availability</a>
+  <a href="#third-parties">8. Third-party services</a>
+  <a href="#intellectual-property">9. Intellectual property</a>
+  <a href="#liability">10. Limitation of liability</a>
+  <a href="#changes">11. Changes to these terms</a>
+  <a href="#contact">12. Contact information</a>
+{% endblock %}
 
-    <h2>Acceptable use</h2>
-    <ul>
-      <li>No phishing, credential harvesting, malware distribution or deceptive redirects.</li>
-      <li>No spam, unsolicited bulk messaging or artificially inflated click activity.</li>
-      <li>No impersonation of people, brands or public institutions.</li>
-      <li>No attempts to bypass rate limits, access other users' data, or probe internal infrastructure.</li>
-    </ul>
+{% block doc %}
+<section id="acceptance">
+  <h2>1. Introduction and acceptance</h2>
+  <p>
+    These Terms of Service ("Terms") are an agreement between you and Linkvora ("Linkvora",
+    "we", "us") for the use of this website, its free tools, its link management features and
+    any related services.
+  </p>
+  <p>
+    By using Linkvora — with or without an account — you accept these Terms. If you do not
+    agree with them, do not use the service. If you use Linkvora on behalf of an organisation,
+    you confirm that you have authority to accept these Terms for that organisation.
+  </p>
+  <p>These Terms are written to match how Linkvora actually works. They are not legal advice for your own situation.</p>
+</section>
 
-    <h2>Enforcement</h2>
-    <p>
-      Links can be disabled or removed following a report or a moderation review. We aim to be
-      transparent: a disabled link returns an explanatory page rather than a silent failure. Repeat
-      or severe violations can lead to account deactivation.
-    </p>
+<section id="accounts">
+  <h2>2. Account registration and responsibilities</h2>
+  <p>
+    You can shorten links, generate QR codes and build UTM links without an account. Creating
+    an account adds saved links, folders, campaigns, bio pages and analytics.
+  </p>
+  <ul>
+    <li>Give accurate registration details and keep your email address up to date.</li>
+    <li>New accounts must confirm a 6-digit code sent by email before the dashboard opens.</li>
+    <li>Keep your password secure. You are responsible for activity under your account.</li>
+    <li>Do not share your account or let someone else use it to break these Terms.</li>
+    <li>Tell us promptly through the <a href="{% url 'core:contact' %}">contact page</a> if you believe your account has been compromised.</li>
+  </ul>
+  <p>
+    You can change your password, review active sessions, update your profile and change your
+    email address from settings. An email change is completed only after a code is confirmed
+    at the new address.
+  </p>
+</section>
 
-    <h2>Availability</h2>
-    <p>
-      Linkvora is provided as-is. We work to keep redirects fast and reliable, but we cannot guarantee
-      uninterrupted service. Expiration dates and password protection are features, not outages: a
-      link that expires or is disabled is behaving as configured.
-    </p>
+<section id="acceptable-use">
+  <h2>3. Acceptable use</h2>
+  <p>
+    You may use Linkvora for personal, professional and business links, provided you follow
+    these Terms and all laws that apply to you. You must have the right to share any
+    destination URL you shorten, and the destination must not break these Terms.
+  </p>
+  <p>
+    Links on Linkvora point to third-party websites and files. We do not control those
+    destinations and do not endorse their content. Opening a destination is at your own risk.
+  </p>
+</section>
 
-    <h2>Your content</h2>
-    <p>
-      You keep ownership of the links, descriptions and bio pages you create. You grant us the
-      minimum licence needed to store and serve them, including storing click metadata for analytics.
-    </p>
+<section id="prohibited">
+  <h2>4. Prohibited activities</h2>
+  <p>You must not use Linkvora to:</p>
+  <ul>
+    <li>Create links for phishing, credential harvesting, malware, spyware or harmful downloads.</li>
+    <li>Deceive people about where a link leads, including deceptive redirects or disguised destinations.</li>
+    <li>Impersonate a person, brand or public institution, or suggest affiliation you do not have.</li>
+    <li>Send spam, unsolicited bulk messages or messages that break anti-spam laws.</li>
+    <li>Artificially inflate clicks, automate redirects, or interfere with analytics.</li>
+    <li>Harass, threaten or violate the privacy or rights of another person.</li>
+    <li>Attempt to bypass rate limits, passwords, access controls or security measures.</li>
+    <li>Probe, scan or attack the service, its infrastructure or other users' accounts.</li>
+    <li>Upload or link to content that is illegal, or that violates intellectual property rights.</li>
+    <li>Resell access to the service or scrape it in a way that harms operation for others.</li>
+  </ul>
+</section>
 
-    <h2>No payments</h2>
-    <p>
-      Linkvora does not process payments, subscriptions or billing of any kind. There is no paid tier
-      and no payment gateway integration in this product.
-    </p>
+<section id="links">
+  <h2>5. Link creation and management</h2>
+  <p>
+    Linkvora lets you create short links, choose custom aliases where available, set expiry
+    dates, add password protection, organise links into folders and campaigns, generate QR
+    codes and publish a link-in-bio page.
+  </p>
+  <ul>
+    <li>You keep ownership of the destination URLs, descriptions and bio content you add.</li>
+    <li>You give us permission to store, process and serve that content so the service can work, including recording click metadata for analytics.</li>
+    <li>Guest links created without an account belong to the browser session that created them and can move to a new account registered in the same browser.</li>
+    <li>An expiry date or password is a configured feature, not a fault. An expired link stops redirecting because its owner chose that date.</li>
+    <li>We may disable or remove a link after a report or moderation review, or if it breaks these Terms.</li>
+    <li>Deleting a link removes it from Linkvora, but we cannot remove copies others have already saved or cached.</li>
+  </ul>
+</section>
 
-    <h2>Termination</h2>
-    <p>
-      You can delete your account at any time from security settings. We may suspend accounts that
-      violate these terms.
-    </p>
+<section id="termination">
+  <h2>6. Account suspension and termination</h2>
+  <p>
+    We may suspend or close an account, or disable individual links, when we reasonably
+    believe these Terms are being broken or when needed to protect users, third parties or
+    the service. Where appropriate, we try to explain the action.
+  </p>
+  <p>
+    You can delete your account at any time from <a href="/settings/security/">Security settings</a>.
+    Deletion removes your profile, links, QR codes, folders, campaigns, bio page, notifications
+    and related analytics as described in the <a href="{% url 'core:privacy' %}">Privacy Policy</a>.
+    Some records, such as security audit entries and abuse reports, may be kept in the limited
+    form described there.
+  </p>
+</section>
 
-    <h2>Contact</h2>
-    <p>Questions about these terms: <a href="{% url 'core:contact' %}">contact us</a>.</p>
-  </article>
-</div>
+<section id="availability">
+  <h2>7. Service availability and changes</h2>
+  <p>
+    Linkvora is provided on an "as is" and "as available" basis. We work to keep redirects fast
+    and the service reliable, but we do not promise uninterrupted or error-free operation.
+    Maintenance, outages, abuse prevention and factors outside our control can interrupt the
+    service.
+  </p>
+  <p>
+    We may add, change or remove features, or adjust limits, at any time. We do not currently
+    charge for Linkvora, and there is no paid plan or payment processing. We do not offer an
+    uptime guarantee or service-level agreement.
+  </p>
+</section>
+
+<section id="third-parties">
+  <h2>8. Third-party services and external links</h2>
+  <p>
+    Linkvora relies on a small number of service providers to operate — for example a hosting
+    and database provider, an email delivery provider (Brevo), and font or code delivery
+    networks. Those providers process what is needed to deliver their part of the service and
+    have their own terms and privacy policies.
+  </p>
+  <p>
+    Short links redirect to third-party sites. A destination may have its own terms, cookies
+    and privacy policy. We are not responsible for third-party content, products or practices.
+    Details of the providers Linkvora uses are listed in the <a href="{% url 'core:privacy' %}#third-parties">Privacy Policy</a>.
+  </p>
+</section>
+
+<section id="intellectual-property">
+  <h2>9. Intellectual property</h2>
+  <p>
+    You retain ownership of the content you submit, such as destination URLs, descriptions,
+    folder names, campaign details and bio page content. You grant Linkvora the limited
+    licence needed to host, display, serve and analyse that content as part of the service.
+  </p>
+  <p>
+    The Linkvora name, brand, interface design, software, documentation and site content are
+    owned by Linkvora or its licensors. You may not copy, resell, reverse engineer or
+    redistribute them except as allowed by law or with written permission. These Terms do not
+    transfer any ownership of the Linkvora service to you.
+  </p>
+</section>
+
+<section id="liability">
+  <h2>10. Limitation of liability</h2>
+  <p>
+    To the fullest extent allowed by law, Linkvora is provided without warranties of any kind,
+    whether express or implied, including fitness for a particular purpose and uninterrupted
+    availability.
+  </p>
+  <p>
+    To the fullest extent allowed by law, Linkvora is not liable for indirect, incidental,
+    special or consequential losses, or for lost profits, data, goodwill or business
+    opportunities, arising from your use of the service, from destinations you or others
+    link to, or from third-party services.
+  </p>
+  <p>
+    Nothing in these Terms excludes or limits liability that cannot be excluded or limited by
+    applicable law. You remain responsible for the links you create and for how you use them.
+  </p>
+</section>
+
+<section id="changes">
+  <h2>11. Changes to these terms</h2>
+  <p>
+    We may update these Terms as the service changes. When we do, we update the "Last updated"
+    date at the top of this page. If you keep using Linkvora after an update, the revised
+    Terms apply. If you do not agree with a change, stop using the service and delete your
+    account if you have one.
+  </p>
+</section>
+
+<section id="contact">
+  <h2>12. Contact information</h2>
+  <p>
+    Questions about these Terms? Use the <a href="{% url 'core:contact' %}">contact page</a>.
+    {% if support_email %}
+      You can also email <a href="mailto:{{ support_email }}">{{ support_email }}</a>.
+    {% endif %}
+  </p>
+</section>
 {% endblock %}

@@ -1,57 +1,216 @@
-{% extends "base.html" %}
+{% extends "public/_legal.html" %}
 
-{% block content %}
-<div class="container">
-  <article class="legal">
-    <h1>Privacy policy</h1>
-    <p class="legal__meta">Last updated: 6 December 2026 · This policy describes what Linkvora stores and why.</p>
+{% block crumb %}Privacy Policy{% endblock %}
+{% block legal_eyebrow %}Legal{% endblock %}
+{% block legal_title %}Privacy Policy{% endblock %}
+{% block legal_lede %}What Linkvora stores, why it stores it, and the controls you have over your data.{% endblock %}
+{% block legal_meta %}Last updated: 15 December 2026{% endblock %}
 
-    <h2>What we collect</h2>
-    <ul>
-      <li><strong>Account data:</strong> your name, username, email address and a hashed password. Passwords are never stored in plain text.</li>
-      <li><strong>Link data:</strong> destination URLs you shorten, aliases, descriptions, folders, campaigns and link settings.</li>
-      <li><strong>Click data:</strong> timestamp, device class, operating system, browser family, referrer hostname and a salted, non-reversible visitor pseudonym.</li>
-      <li><strong>Guest data:</strong> a server-side session record so links you create without an account can be imported if you register in the same browser.</li>
-    </ul>
+{% block toc %}
+  <a href="#information-we-collect">1. Information we collect</a>
+  <a href="#account-information">2. Account information</a>
+  <a href="#link-data">3. Links and link data</a>
+  <a href="#click-analytics">4. Click and analytics information</a>
+  <a href="#cookies">5. Cookies and browser storage</a>
+  <a href="#email">6. Email communication</a>
+  <a href="#storage-security">7. Data storage and security</a>
+  <a href="#retention">8. Data retention</a>
+  <a href="#rights-deletion">9. Your rights and account deletion</a>
+  <a href="#third-parties">10. Third-party services</a>
+  <a href="#updates">11. Policy updates</a>
+  <a href="#contact">12. Contact information</a>
+{% endblock %}
 
-    <h2>What we deliberately do not collect</h2>
-    <ul>
-      <li>No country, region or city information.</li>
-      <li>No raw IP addresses attached to click events.</li>
-      <li>No advertising identifiers, cross-site tracking pixels or third-party analytics SDKs.</li>
-      <li>No payment information — Linkvora has no billing system.</li>
-    </ul>
+{% block doc %}
+<section id="information-we-collect">
+  <h2>1. Information we collect</h2>
+  <p>
+    Linkvora collects only the information needed to run the service: to operate your account,
+    shorten and manage links, show analytics, send account emails and protect the platform.
+    We do not run advertising networks, third-party analytics scripts or payment processing.
+  </p>
+  <ul>
+    <li><strong>Account information</strong> you provide when you register or update your profile.</li>
+    <li><strong>Link and content data</strong> you create, including destinations, aliases, folders, campaigns, QR codes and bio pages.</li>
+    <li><strong>Click and analytics data</strong> recorded when someone opens a short link.</li>
+    <li><strong>Guest session data</strong> used to keep links created without an account in the right browser.</li>
+    <li><strong>Abuse reports</strong> you choose to submit, including the details and optional email you enter.</li>
+    <li><strong>Technical and security records</strong> such as server-side session data, rate-limit counters and security audit entries.</li>
+  </ul>
+</section>
 
-    <h2>How unique visitors are estimated</h2>
-    <p>
-      We combine a server secret with a visitor's IP address and user agent to produce a salted
-      SHA-256 pseudonym, then discard the raw values. Counting distinct pseudonyms gives an estimate
-      of unique visitors. Because the same browser can produce the same pseudonym across links, this
-      is an approximation, not an identity.
-    </p>
+<section id="account-information">
+  <h2>2. Account information</h2>
+  <p>When you create an account, Linkvora stores:</p>
+  <ul>
+    <li>Your username, full name (if you add one), email address and a hashed password. Passwords are stored with one-way hashing, never in plain text.</li>
+    <li>Whether your email is verified and when it was verified.</li>
+    <li>A requested new email address and the time of the request while an email change waits for confirmation. Your current email stays active until the change is verified.</li>
+    <li>Your preferences: theme, interface animation setting and notification choices.</li>
+    <li>Your last-seen time and the IP address of your last sign-in, used for account security and new sign-in alerts.</li>
+    <li>Your bio page title, bio text and link-in-bio entries.</li>
+    <li>Hashed, short-lived 6-digit email codes used for registration and email-change verification, with their expiry time, attempt count and target address.</li>
+    <li>Security audit entries for sensitive actions (such as sign-in, email verification, password changes and email changes), which can include the action, object reference, detail, IP address and time.</li>
+  </ul>
+</section>
 
-    <h2>Cookies and storage</h2>
-    <ul>
-      <li>A session cookie (<span class="mono">linkvora_session</span>) keeps you signed in and links your guest session.</li>
-      <li>A CSRF cookie protects forms and API requests.</li>
-      <li>Your theme choice and recent guest links are stored in your browser's local storage. You can clear them at any time.</li>
-    </ul>
+<section id="link-data">
+  <h2>3. Links and link-management data</h2>
+  <p>For each short link, Linkvora stores the information needed to resolve and manage it:</p>
+  <ul>
+    <li>The destination URL, short alias, whether the alias is custom, and the destination domain.</li>
+    <li>Description, folder and campaign assignment, status (active, disabled or archived), source and archive time.</li>
+    <li>An optional password hash for password-protected links. The password itself is never stored.</li>
+    <li>An optional expiry date, its notification state and the last time the link was clicked.</li>
+    <li>Related QR code settings (target, name, colours, size) and bio page links, ordering, active state and click counts.</li>
+    <li>Ownership: the account that created the link, or the guest session that created it without an account.</li>
+  </ul>
+  <p>
+    If you submit an abuse report, we store the reported link, the reason, the message you
+    write, the optional email address you enter, your account if you are signed in, and the
+    review status and notes.
+  </p>
+</section>
 
-    <h2>Retention</h2>
-    <p>
-      Click events are retained for analytics purposes and may be pruned after the retention window
-      configured by the operator. Deleting a link deletes its click history. Deleting your account
-      deletes your links, QR codes, campaigns, folders and notifications.
-    </p>
+<section id="click-analytics">
+  <h2>4. Click and analytics information</h2>
+  <p>When a short link is opened, Linkvora records a click event with:</p>
+  <ul>
+    <li>The time of the click and the link it belongs to.</li>
+    <li>The referrer hostname (the site that sent the visitor), or "Direct" when there is none.</li>
+    <li>A device class, operating system family and browser family derived from the request's user-agent string.</li>
+    <li>Whether the request looks like a bot, based on the user-agent string.</li>
+    <li>For non-bot visits, a visitor pseudonym: a salted SHA-256 hash built from a server secret, the visitor's IP address and user-agent, truncated to 32 characters. The raw IP address and user-agent are not stored with the click event.</li>
+  </ul>
+  <p>
+    Linkvora does not record country, region or city information, and does not attach raw IP
+    addresses to click events. Distinct pseudonyms are counted to estimate unique visitors;
+    because the same browser can produce the same pseudonym across links, this is an
+    approximation rather than an identity.
+  </p>
+  <p>
+    IP addresses are still processed at request time for rate limiting, guest and session
+    metadata, sign-in alerts and security audit entries. They are not used for advertising.
+  </p>
+</section>
 
-    <h2>Your control</h2>
-    <p>
-      You can edit or delete every link, export your analytics as CSV, sign out
-      sessions and delete your account from <a href="/settings/security/">security settings</a>.
-    </p>
+<section id="cookies">
+  <h2>5. Cookies and browser storage</h2>
+  <p>Linkvora uses a small number of essential cookies and browser storage keys:</p>
+  <ul>
+    <li><strong>Session cookie</strong> (<span class="mono">linkvora_session</span>): keeps you signed in and connects guest links to your browser. It is server-side, HttpOnly, SameSite=Lax, Secure over HTTPS, and expires after 14 days by default unless "keep me signed in" extends it.</li>
+    <li><strong>CSRF cookie</strong> (<span class="mono">csrftoken</span>): protects forms and API requests against cross-site request forgery. It is readable by the page scripts so they can send the token, SameSite=Lax and Secure over HTTPS.</li>
+    <li><strong>Local storage</strong>: your theme choice (<span class="mono">lv-theme</span>), animation preference (<span class="mono">lv-animations</span>), sidebar state (<span class="mono">lv-sidebar</span>) and recent guest link history (<span class="mono">lv-links</span>) when you shorten links without an account.</li>
+    <li><strong>Session storage</strong>: small interface state such as a short-lived flash message and sidebar scroll position.</li>
+  </ul>
+  <p>
+    Server-side session records keep the session key, your account id when signed in, guest
+    ownership tokens, and short session metadata (IP address and a shortened user-agent
+    string) shown in your active sessions list. There are no advertising or third-party
+    tracking cookies. You can clear cookies and browser storage at any time in your browser; a
+    cleared session signs you out and may detach guest links from that browser.
+  </p>
+</section>
 
-    <h2>Contact</h2>
-    <p>Privacy questions: <a href="{% url 'core:contact' %}">contact page</a>.</p>
-  </article>
-</div>
+<section id="email">
+  <h2>6. Email communication</h2>
+  <p>Linkvora sends transactional emails about your account and requests you make:</p>
+  <ul>
+    <li>Registration verification codes and a welcome message after verification.</li>
+    <li>Email-change request notice (to your old address), verification code and confirmation (to the new address), and a security notice (to the old address).</li>
+    <li>Password reset messages and password-changed confirmations.</li>
+    <li>New sign-in alerts from a different IP address.</li>
+    <li>Notification preference confirmations, and optional email notifications if you turn them on.</li>
+    <li>Account deletion confirmation and internal abuse-report notifications.</li>
+  </ul>
+  <p>
+    Contact-form messages are delivered to the configured support inbox with your email set as
+    the reply-to address. Email is delivered through Brevo, which processes message content and
+    recipient addresses to carry the message. Linkvora does not send marketing newsletters.
+  </p>
+</section>
+
+<section id="storage-security">
+  <h2>7. Data storage and security</h2>
+  <p>
+    Linkvora applies technical measures to protect stored data: password hashing,
+    cryptographically generated one-time codes stored only as hashes with expiry and attempt
+    limits, email verification, HTTPS enforcement in production, CSRF protection, session
+    cookies marked HttpOnly and SameSite, clickjacking and content-type protections, and rate
+    limiting on sensitive actions.
+  </p>
+  <p>
+    No internet service can promise absolute security. We work to protect data and fix issues,
+    but we cannot guarantee that unauthorised access, loss or interruption will never happen.
+    Linkvora does not claim any specific security certification or compliance status.
+  </p>
+</section>
+
+<section id="retention">
+  <h2>8. Data retention</h2>
+  <ul>
+    <li><strong>Account data</strong> is kept while your account exists and removed when you delete the account, subject to the exceptions below.</li>
+    <li><strong>Links, QR codes, folders, campaigns, bio page, notifications, preferences and verification records</strong> stay until you delete them or delete your account.</li>
+    <li><strong>Click events</strong> stay with their link until the link or account is deleted, or until a platform operator removes older analytics data. Linkvora has a configurable analytics retention setting, but automatic pruning of old click events is not guaranteed.</li>
+    <li><strong>Security audit entries</strong> can be kept after account deletion with the account link removed, for abuse prevention and security investigations.</li>
+    <li><strong>Abuse reports</strong> can be kept after an account is deleted with the reporter account link removed, and any reporter email you entered stays in the report.</li>
+    <li><strong>Server-side sessions</strong> expire automatically (14 days by default) or when you sign out and terminate sessions.</li>
+  </ul>
+</section>
+
+<section id="rights-deletion">
+  <h2>9. Your rights and account deletion</h2>
+  <p>You can control your data directly in Linkvora:</p>
+  <ul>
+    <li>Edit your profile name, username, bio and bio page from the dashboard and profile settings.</li>
+    <li>Change your email address with 6-digit verification sent to the new address.</li>
+    <li>Change your password, review active sessions and sign out sessions you do not use.</li>
+    <li>Choose your notification preferences, including whether optional email notifications are sent.</li>
+    <li>Export analytics for your links as CSV.</li>
+    <li>Delete individual links, QR codes, folders, campaigns and bio entries.</li>
+    <li>Delete your account from <a href="/settings/security/">Security settings</a>. Deleting your account removes your account row, links, click events, QR codes, folders, campaigns, bio page, notifications, notification preferences and email verification records. Audit entries and abuse reports are handled as described in section 8.</li>
+    <li>Clear cookies and local storage in your browser at any time.</li>
+  </ul>
+  <p>
+    Depending on where you live, you may also have rights to request access, correction or
+    deletion of personal data, or to object to certain processing. You can contact us through
+    the <a href="{% url 'core:contact' %}">contact page</a> to make a request. We may need to
+    verify that a request comes from the account owner.
+  </p>
+</section>
+
+<section id="third-parties">
+  <h2>10. Third-party services</h2>
+  <p>Linkvora uses a small set of providers to deliver the service:</p>
+  <ul>
+    <li><strong>Brevo</strong> — transactional email delivery (verification codes, security notices and other account emails).</li>
+    <li><strong>Hosting and database infrastructure</strong> — serves the application and stores the database records described in this policy.</li>
+    <li><strong>Google Fonts</strong> — delivers the Inter typeface; requests send standard technical data such as IP address and browser headers to Google.</li>
+    <li><strong>jsDelivr</strong> — delivers some front-end assets (icons, charting library and landing page animation scripts) from a public CDN; requests send standard technical data to the CDN.</li>
+  </ul>
+  <p>
+    Links you create or open can lead to third-party websites, which have their own privacy
+    practices. Linkvora does not include third-party advertising networks, payment processors
+    or third-party analytics SDKs.
+  </p>
+</section>
+
+<section id="updates">
+  <h2>11. Policy updates</h2>
+  <p>
+    We may update this Privacy Policy when the service or its data practices change. The
+    "Last updated" date at the top of this page shows when the policy last changed. If you keep
+    using Linkvora after an update, the revised policy applies to your use of the service.
+  </p>
+</section>
+
+<section id="contact">
+  <h2>12. Contact information</h2>
+  <p>
+    Privacy questions or requests? Use the <a href="{% url 'core:contact' %}">contact page</a>.
+    {% if support_email %}
+      You can also email <a href="mailto:{{ support_email }}">{{ support_email }}</a>.
+    {% endif %}
+  </p>
+</section>
 {% endblock %}

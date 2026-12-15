@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'css/public.css' %}">
+  {% block page_styles %}{% endblock %}
+{% endblock %}
+
+{% block content %}
+<div class="public-page">
+  <header class="public-hero">
+    <div class="container public-hero__inner">
+      <nav class="public-breadcrumb" aria-label="Breadcrumb">
+        <a href="{% url 'core:landing' %}">Home</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{% block crumb %}Page{% endblock %}</span>
+      </nav>
+      <div class="public-hero__copy">
+        {% block hero %}{% endblock %}
+      </div>
+    </div>
+  </header>
+
+  <div class="container public-main">
+    {% block body %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

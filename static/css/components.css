@@ -429,7 +429,65 @@
 .settings-layout { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
 .settings-row { display: flex; gap: 16px; justify-content: space-between; align-items: center; }
 .settings-row strong { font-size: 0.88rem; }
-.profile-card { text-align: center; }
+.profile-card { text-align: left; }
+.profile-header { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.profile-header__meta { min-width: 0; }
+.profile-header__meta h2 { font-size: 1.1rem; margin: 0 0 2px; overflow-wrap: anywhere; }
+.profile-header__meta .small { margin: 0; }
+.profile-card__info { margin-top: 18px; }
+@media (max-width: 420px) {
+  .profile-header { flex-wrap: wrap; }
+}
+
+/* OTP verification */
+.otp-form { gap: 16px; }
+.otp-inputs { display: flex; gap: 8px; justify-content: space-between; width: 100%; }
+.otp-input {
+  width: 100%;
+  max-width: 52px;
+  height: 56px;
+  padding: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-soft);
+  transition: border-color var(--dur-1), box-shadow var(--dur-1), background var(--dur-1);
+  appearance: none;
+}
+:root[data-theme="dark"] .otp-input { background: rgba(8, 13, 25, 0.45); }
+.otp-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+.otp-input.is-filled { border-color: var(--accent); }
+.otp-expiry { margin: 0; font-variant-numeric: tabular-nums; }
+.otp-expiry.otp-expired { color: var(--warning); }
+.otp-resend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.otp-resend .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+
+.pending-email {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border-accent);
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+.pending-email strong { display: block; font-size: 0.86rem; }
+.pending-email p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.pending-email .form-actions form { margin: 0; }
+
+@media (max-width: 420px) {
+  .otp-inputs { gap: 5px; }
+  .otp-input { height: 50px; font-size: 1.15rem; border-radius: 10px; }
+}
 
 /* Admin panel */
 .admin-shell { min-height: 100vh; background: var(--bg); }
