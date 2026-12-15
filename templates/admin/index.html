@@ -1,0 +1,41 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/dashboard.css' %}">{% endblock %}
+
+{% block coltype %}colM{% endblock %}
+
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+
+{% block nav-breadcrumbs %}{% endblock %}
+
+{% block nav-sidebar %}{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  {% if overview %}
+  <div class="module" id="overview-module">
+    <h2>Website overview</h2>
+    <table>
+      <thead>
+        <tr><th scope="col">Measure</th><th scope="col">Total</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Registered users</th><td>{{ overview.users_total }}</td></tr>
+        <tr><th scope="row">Active users</th><td>{{ overview.users_active }}</td></tr>
+        <tr><th scope="row">Inactive users</th><td>{{ overview.users_inactive }}</td></tr>
+        <tr><th scope="row">Links created</th><td>{{ overview.links_total }}</td></tr>
+        <tr><th scope="row">Clicks</th><td>{{ overview.clicks_total }}</td></tr>
+        <tr><th scope="row">Folders</th><td>{{ overview.folders_total }}</td></tr>
+        <tr><th scope="row">Campaigns</th><td>{{ overview.campaigns_total }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  <div class="app-list">
+    {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+  </div>
+</div>
+{% endblock %}
+
+{% block sidebar %}{% endblock %}

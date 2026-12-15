@@ -24,7 +24,7 @@ VERIFICATION_EXEMPT_PREFIXES = (
     "/static/",
     "/media/",
     "/healthz/",
-    "/django-admin/",
+    "/admin/",
 )
 
 

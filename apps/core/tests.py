@@ -80,7 +80,7 @@ class MailerTests(TestCase):
                     "reported_at": "now",
                     "reporter_email": "",
                     "report_message": "Looks like phishing.",
-                    "admin_url": "https://linkvora.test/admin-panel/reports/",
+                    "admin_url": "https://linkvora.test/admin/",
                 },
             )
         )

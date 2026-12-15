@@ -347,7 +347,7 @@ def _notify_report(report) -> None:
     try:
         link = report.link
         base = settings.CANONICAL_URL
-        admin_path = reverse("core:admin_reports")
+        admin_path = reverse("admin:index")
         send_email(
             "report",
             recipient,

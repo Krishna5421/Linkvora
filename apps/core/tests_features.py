@@ -109,6 +109,9 @@ class NotificationFlowTests(TestCase):
 class AdminFlowTests(TestCase):
     def setUp(self):
         cache.clear()
+        self.superuser = User.objects.create_superuser(
+            username="owneradmin", email="owneradmin@example.com", password=PASSWORD
+        )
         self.staff = User.objects.create_user(
             username="ops", email="ops@example.com", password=PASSWORD, is_staff=True, email_verified=True
         )
@@ -119,25 +122,25 @@ class AdminFlowTests(TestCase):
             alias="reported", owner=self.owner, original_url="https://example.com/x"
         )
 
-    def test_admin_panel_requires_staff(self):
+    def test_admin_is_owner_only(self):
         self.client.force_login(self.owner)
-        self.assertEqual(self.client.get("/admin-panel/").status_code, 302)
+        self.assertEqual(self.client.get("/admin/").status_code, 302)
         self.client.force_login(self.staff)
-        self.assertEqual(self.client.get("/admin-panel/").status_code, 200)
-        self.assertEqual(self.client.get("/admin-panel/links/").status_code, 200)
-        self.assertEqual(self.client.get("/admin-panel/reports/").status_code, 200)
+        self.assertEqual(self.client.get("/admin/").status_code, 302)
+        self.client.force_login(self.superuser)
+        self.assertEqual(self.client.get("/admin/").status_code, 200)
+        self.assertEqual(self.client.get("/admin/accounts/user/").status_code, 200)
 
-    def test_admin_can_disable_a_link_and_owner_is_notified(self):
+    def test_private_link_pages_are_not_exposed(self):
+        self.client.force_login(self.superuser)
+        self.assertEqual(self.client.get("/admin/links/shortlink/").status_code, 404)
+        self.assertEqual(self.client.get("/admin/analytics/clickevent/").status_code, 404)
+        self.assertEqual(self.client.get("/admin-panel/").status_code, 302)
+        response = self.client.get("/admin/accounts/user/")
+        self.assertNotContains(response, "https://example.com/x")
+        self.assertNotContains(response, "reported")
         self.client.force_login(self.staff)
-        response = self.client.post(
-            f"/admin-panel/links/{self.link.pk}/action/", {"action": "disable"}
-        )
-        self.assertEqual(response.status_code, 302)
-        self.link.refresh_from_db()
-        self.assertEqual(self.link.status, ShortLink.STATUS_DISABLED)
-        self.assertTrue(
-            Notification.objects.filter(user=self.owner, kind="security").exists()
-        )
+        self.assertEqual(self.client.get("/admin/accounts/user/").status_code, 302)
 
     @override_settings(**EMAIL_SETTINGS)
     def test_report_creates_row_and_notifies_trust_and_safety(self):

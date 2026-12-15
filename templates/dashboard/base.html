@@ -87,9 +87,9 @@
         <a class="sidebar__link {% if nav == 'security' %}is-active{% endif %}" href="{% url 'accounts:security' %}">
           <i data-lucide="shield-check"></i><span>Security</span>
         </a>
-        {% if user.is_staff %}
-          <a class="sidebar__link sidebar__link--admin {% if nav == 'admin' %}is-active{% endif %}" href="{% url 'core:admin_dashboard' %}">
-            <i data-lucide="shield"></i><span>Admin panel</span>
+        {% if user.is_superuser %}
+          <a class="sidebar__link sidebar__link--admin" href="{% url 'admin:index' %}">
+            <i data-lucide="shield"></i><span>Admin</span>
           </a>
         {% endif %}
       </div>

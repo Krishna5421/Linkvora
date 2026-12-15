@@ -2,6 +2,7 @@
 
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 
 from apps.core import views as core_views
 
@@ -26,8 +27,15 @@ urlpatterns = [
     path("api/", include("apps.biopages.api_urls")),
     path("api/", include("apps.notifications.api_urls")),
     path("api/", include("apps.accounts.api_urls")),
-    # Django admin
-    path("django-admin/", admin.site.urls),
+    # Owner-only Django admin
+    path("admin/", admin.site.urls),
+    # Old staff panel and path: no private views remain, only a redirect.
+    path(
+        "admin-panel/<path:rest>",
+        RedirectView.as_view(url="/admin/", permanent=False),
+    ),
+    path("admin-panel/", RedirectView.as_view(url="/admin/", permanent=False)),
+    path("django-admin/", RedirectView.as_view(url="/admin/", permanent=False)),
     # Public short-link redirect engine — must stay last (single-segment catch-all)
     path("", include("apps.links.redirect_urls")),
 ]

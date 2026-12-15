@@ -357,7 +357,7 @@ apps/
   utm/             UTM builder page
   biopages/        public bio pages and editor
   notifications/   in-app notifications and preferences
-templates/         base, landing, accounts, dashboard, links, analytics, tools, settings, developers, adminpanel, errors
+templates/         base, landing, accounts, dashboard, links, analytics, tools, settings, developers, admin, errors
 static/css         base tokens, landing, app shell, components
 static/js          core, landing, hero-scene, charts, dashboard, links, analytics, qr, utm, bio, developers, settings
 ```
