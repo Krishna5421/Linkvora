@@ -16,7 +16,7 @@ class FolderTests(TestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user(
-            username="folders", email="folders@example.com", password=PASSWORD
+            username="folders", email="folders@example.com", password=PASSWORD, email_verified=True
         )
         self.client.force_login(self.user)
 
@@ -49,7 +49,7 @@ class FolderTests(TestCase):
 
     def test_cannot_delete_another_users_folder(self):
         other = User.objects.create_user(
-            username="otherfolder", email="otherfolder@example.com", password=PASSWORD
+            username="otherfolder", email="otherfolder@example.com", password=PASSWORD, email_verified=True
         )
         folder = Folder.objects.create(owner=other, name="Private")
         response = self.client.delete(f"/api/folders/{folder.pk}/")

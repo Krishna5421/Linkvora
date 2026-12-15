@@ -35,14 +35,39 @@ from apps.notifications.helpers import notify
 from .emails import (
     VERIFY_SALT,
     send_account_deleted_email,
+    send_email_change_confirmation_email,
+    send_email_change_request_email,
+    send_email_change_security_email,
     send_login_alert_email,
+    send_otp_email,
     send_password_changed_email,
     send_preferences_email,
-    send_verification_email,
     send_welcome_email,
 )
-from .forms import DeleteAccountForm, LoginForm, PreferencesForm, ProfileForm, RegisterForm
-from .models import User
+from .forms import (
+    ChangeEmailForm,
+    DeleteAccountForm,
+    LoginForm,
+    PreferencesForm,
+    ProfileForm,
+    RegisterForm,
+)
+from .models import EmailOTP, User
+from .otp import (
+    EMAIL_CHANGE,
+    EXPIRED,
+    LOCKED,
+    MISMATCH,
+    MISSING,
+    OK,
+    REGISTER,
+    active_seconds_remaining,
+    issue_otp,
+    latest_otp,
+    mask_email,
+    resend_wait_seconds,
+    verify_otp,
+)
 
 logger = logging.getLogger("linkvora")
 
@@ -103,6 +128,51 @@ def _safe_next(request, fallback="/dashboard/"):
     return fallback
 
 
+# ---------------------------------------------------------------------------
+# OTP helpers
+# ---------------------------------------------------------------------------
+def _send_otp(request, user, purpose: str, email: str) -> bool:
+    """Create a fresh code and hand it to the mailer. The code is never logged."""
+    _, code = issue_otp(user, purpose, email)
+    return send_otp_email(
+        email, code, purpose=purpose, display_name=user.display_name
+    )
+
+
+def _otp_error_message(result: str) -> str:
+    return {
+        MISSING: "Request a new code, then try again.",
+        EXPIRED: "That code has expired. Request a new one.",
+        LOCKED: "Too many incorrect attempts. Request a new code.",
+        MISMATCH: "That code is not correct. Check the digits and try again.",
+    }.get(result, "That code could not be verified. Request a new one.")
+
+
+def _complete_registration_verification(request, user) -> None:
+    user.email_verified = True
+    user.email_verified_at = timezone.now()
+    user.save(update_fields=["email_verified", "email_verified_at"])
+    notify(
+        user,
+        "security",
+        "Welcome to Linkvora",
+        "Your account is ready. Create your first tracked link to see analytics in action.",
+        "/links/new/",
+    )
+    log_audit(user, "user.email_verified", user, "", request)
+    send_welcome_email(request, user)
+
+
+def _otp_context(user, purpose: str, target_email: str) -> dict:
+    return {
+        "masked_email": mask_email(target_email),
+        "target_email": target_email,
+        "seconds_left": active_seconds_remaining(user, purpose),
+        "cooldown": resend_wait_seconds(user, purpose),
+        "otp_length": 6,
+    }
+
+
 @ensure_csrf_cookie
 def register(request):
     if request.user.is_authenticated:
@@ -117,26 +187,30 @@ def register(request):
             with transaction.atomic():
                 user = form.save()
             migrated = migrate_guest_links(request, user)
+            # The session starts now, but the verification middleware keeps the
+            # dashboard closed until the emailed code is confirmed.
             auth_login(request, user)
             _remember_session(request)
             request.session["lv_ip"] = client_ip(request)
             request.session["lv_agent"] = request.META.get("HTTP_USER_AGENT", "")[:200]
-            notify(
-                user,
-                "security",
-                "Welcome to Linkvora",
-                "Your account is ready. Create your first tracked link to see analytics in action.",
-                "/links/new/",
-            )
             log_audit(user, "user.registered", user, f"@{user.username}", request)
-            if settings.EMAIL_CONFIGURED:
-                send_welcome_email(request, user)
-                send_verification_email(request, user)
-            message = "Welcome to Linkvora! Your account is ready."
+            sent = _send_otp(request, user, REGISTER, user.email)
             if migrated:
-                message += f" We imported {migrated} link{'s' if migrated != 1 else ''} from this browser."
-            messages.success(request, message)
-            return redirect("/dashboard/?welcome=1")
+                messages.info(
+                    request,
+                    f"We imported {migrated} link{'s' if migrated != 1 else ''} from this browser.",
+                )
+            if sent:
+                messages.info(
+                    request,
+                    f"We sent a 6-digit code to {mask_email(user.email)}. It expires in 10 minutes.",
+                )
+            else:
+                messages.warning(
+                    request,
+                    "Email delivery is not configured, so the verification code could not be sent. Contact support.",
+                )
+            return redirect("accounts:verify_otp")
 
     return render(
         request,
@@ -188,6 +262,21 @@ def login_view(request):
                     None,
                     "This account has been deactivated. Contact support if you believe this is a mistake.",
                 )
+            elif not user.email_verified:
+                current_ip = client_ip(request)
+                auth_login(request, user)
+                _remember_session(request)
+                request.session["lv_ip"] = current_ip
+                request.session["lv_agent"] = request.META.get("HTTP_USER_AGENT", "")[:200]
+                user.touch_last_seen()
+                # Existing unverified accounts continue in the same OTP flow.
+                if latest_otp(user, REGISTER) is None:
+                    _send_otp(request, user, REGISTER, user.email)
+                messages.info(
+                    request,
+                    f"Verify your email address to continue. Check {mask_email(user.email)} for the 6-digit code.",
+                )
+                return redirect("accounts:verify_otp")
             else:
                 current_ip = client_ip(request)
                 previous_ip = user.last_login_ip
@@ -252,16 +341,142 @@ def verify_email(request, token):
 @login_required
 @require_POST
 def resend_verification(request):
+    """Compatibility endpoint: send a new registration code."""
     if request.user.email_verified:
         messages.info(request, "Your email is already verified.")
-    elif send_verification_email(request, request.user):
-        messages.success(request, "Verification email sent. Check your inbox.")
+        return redirect("/settings/profile/")
+    wait = resend_wait_seconds(request.user, REGISTER)
+    if wait:
+        messages.warning(request, f"Please wait {wait} seconds before requesting another code.")
     else:
-        messages.warning(
-            request,
-            "Email delivery isn't configured on this deployment, so verification emails can't be sent right now.",
+        sent = _send_otp(request, request.user, REGISTER, request.user.email)
+        if sent:
+            messages.success(request, "A new code was sent. Check your inbox.")
+        else:
+            messages.warning(
+                request,
+                "Email delivery isn't configured on this deployment, so codes can't be sent right now.",
+            )
+    return redirect("accounts:verify_otp")
+
+
+@login_required
+@ensure_csrf_cookie
+def verify_otp_view(request):
+    """Registration OTP page (GET) and code submission (POST)."""
+    user = request.user
+    if user.email_verified:
+        messages.info(request, "Your email is already verified.")
+        return redirect("links:dashboard")
+
+    if request.method == "POST":
+        limit = check_rate_limit(
+            "otp_verify", f"user:{user.pk}:{client_ip(request)}", 15, 900
         )
-    return redirect("/settings/security/")
+        if not limit.allowed:
+            messages.error(request, "Too many attempts. Please wait a few minutes.")
+            return redirect("accounts:verify_otp")
+
+        code = "".join(request.POST.get(f"digit{i}", "") for i in range(1, 7)).strip()
+        if not code:
+            code = (request.POST.get("otp") or "").strip()
+        if not (code.isdigit() and len(code) == 6):
+            messages.error(request, "Enter the 6-digit code from the email.")
+            return redirect("accounts:verify_otp")
+
+        result, _ = verify_otp(user, REGISTER, user.email, code)
+        if result == OK:
+            _complete_registration_verification(request, user)
+            messages.success(request, "Email verified. Welcome to Linkvora!")
+            return redirect("/dashboard/?welcome=1")
+
+        if result == MISMATCH:
+            record = latest_otp(user, REGISTER)
+            left = max(0, 5 - (record.attempts if record else 5))
+            messages.error(
+                request,
+                f"That code is not correct. {left} attempt{'s' if left != 1 else ''} left.",
+            )
+        else:
+            messages.error(request, _otp_error_message(result))
+        return redirect("accounts:verify_otp")
+
+    # Drop a code that was issued for a different address (change-email case).
+    record = latest_otp(user, REGISTER)
+    if record and record.email.lower() != user.email.lower():
+        record.consumed_at = timezone.now()
+        record.save(update_fields=["consumed_at"])
+
+    return render(
+        request,
+        "accounts/verify_email.html",
+        {
+            "page_title": "Verify your email — Linkvora",
+            "body_class": "page-auth",
+            "otp_action": reverse("accounts:verify_otp"),
+            "resend_action": reverse("accounts:resend_otp"),
+            **_otp_context(user, REGISTER, user.email),
+        },
+    )
+
+
+@login_required
+@require_POST
+def resend_otp(request):
+    user = request.user
+    if user.email_verified:
+        messages.info(request, "Your email is already verified.")
+        return redirect("links:dashboard")
+
+    limit = check_rate_limit("otp_resend", f"user:{user.pk}:register", 6, 3600)
+    wait = resend_wait_seconds(user, REGISTER)
+    if not limit.allowed:
+        messages.warning(request, "Too many codes requested. Please try again later.")
+    elif wait:
+        messages.warning(request, f"Please wait {wait} seconds before requesting another code.")
+    else:
+        sent = _send_otp(request, user, REGISTER, user.email)
+        if sent:
+            messages.success(
+                request, f"A new code was sent to {mask_email(user.email)}."
+            )
+        else:
+            messages.warning(
+                request, "Email delivery is not configured, so the code could not be sent."
+            )
+    return redirect("accounts:verify_otp")
+
+
+@login_required
+@ensure_csrf_cookie
+def change_email(request):
+    """Correct the address before the first verification completes."""
+    user = request.user
+    if user.email_verified:
+        return redirect("links:dashboard")
+
+    form = ChangeEmailForm(request.POST or None, user=user)
+    if request.method == "POST" and form.is_valid():
+        user.email = form.cleaned_data["email"]
+        user.save(update_fields=["email"])
+        sent = _send_otp(request, user, REGISTER, user.email)
+        if sent:
+            messages.success(
+                request, f"A new code was sent to {mask_email(user.email)}."
+            )
+        else:
+            messages.warning(request, "Email delivery is not configured, so the code could not be sent.")
+        return redirect("accounts:verify_otp")
+
+    return render(
+        request,
+        "accounts/change_email.html",
+        {
+            "form": form,
+            "page_title": "Change email — Linkvora",
+            "body_class": "page-auth",
+        },
+    )
 
 
 @login_required
@@ -269,9 +484,10 @@ def resend_verification(request):
 def profile(request):
     from apps.biopages.models import BioPage
 
-    previous_email = request.user.email
-    form = ProfileForm(request.POST or None, user=request.user)
+    user = request.user
+    form = ProfileForm(request.POST or None, user=user)
     if request.method == "POST" and form.is_valid():
+        requested_email = form.cleaned_data["email"]
         user = form.save()
         BioPage.objects.update_or_create(
             owner=user,
@@ -280,18 +496,194 @@ def profile(request):
                 "bio": form.cleaned_data.get("bio", "").strip(),
             },
         )
-        record_activity(user, "security", "Profile updated", "Your account details were updated.", "/settings/profile/")
+        record_activity(
+            user,
+            "security",
+            "Profile updated",
+            "Your account details were updated.",
+            "/settings/profile/",
+        )
+
+        if requested_email != user.email:
+            already_pending = (
+                user.pending_email == requested_email
+                and latest_otp(user, EMAIL_CHANGE) is not None
+            )
+            user.pending_email = requested_email
+            user.pending_email_requested_at = timezone.now()
+            user.save(update_fields=["pending_email", "pending_email_requested_at"])
+            if not already_pending:
+                send_email_change_request_email(request, user, requested_email)
+                sent = _send_otp(request, user, EMAIL_CHANGE, requested_email)
+                if sent:
+                    messages.info(
+                        request,
+                        f"We sent a 6-digit code to {mask_email(requested_email)}. "
+                        "Your current email stays active until you verify it.",
+                    )
+                else:
+                    messages.warning(
+                        request,
+                        "Email delivery is not configured, so the verification code could not be sent.",
+                    )
+            else:
+                messages.info(request, "This email change is already waiting for verification.")
+            return redirect("accounts:verify_email_change")
+
         messages.success(request, "Profile saved.")
-        if user.email != previous_email and settings.EMAIL_CONFIGURED:
-            send_verification_email(request, user)
-            messages.info(request, "We sent a verification link to your new email address.")
-        return redirect("/settings/profile/")
+        return redirect("accounts:profile")
 
     return render(
         request,
         "settings/profile.html",
-        {"form": form, "page_title": "Profile — Linkvora", "settings_section": "profile"},
+        {
+            "form": form,
+            "page_title": "Profile — Linkvora",
+            "settings_section": "profile",
+            "pending_email_masked": mask_email(user.pending_email) if user.pending_email else "",
+            "email_change_cooldown": resend_wait_seconds(user, EMAIL_CHANGE) if user.pending_email else 0,
+        },
     )
+
+
+@login_required
+@ensure_csrf_cookie
+def verify_email_change(request):
+    """OTP page for the pending new address."""
+    user = request.user
+    if not user.pending_email:
+        messages.info(request, "There is no email change waiting for verification.")
+        return redirect("accounts:profile")
+
+    target = user.pending_email
+    if request.method == "POST":
+        limit = check_rate_limit(
+            "otp_verify", f"user:{user.pk}:{client_ip(request)}", 15, 900
+        )
+        if not limit.allowed:
+            messages.error(request, "Too many attempts. Please wait a few minutes.")
+            return redirect("accounts:verify_email_change")
+
+        code = "".join(request.POST.get(f"digit{i}", "") for i in range(1, 7)).strip()
+        if not code:
+            code = (request.POST.get("otp") or "").strip()
+        if not (code.isdigit() and len(code) == 6):
+            messages.error(request, "Enter the 6-digit code from the email.")
+            return redirect("accounts:verify_email_change")
+
+        result, _ = verify_otp(user, EMAIL_CHANGE, target, code)
+        if result != OK:
+            if result == MISMATCH:
+                record = latest_otp(user, EMAIL_CHANGE)
+                left = max(0, 5 - (record.attempts if record else 5))
+                messages.error(
+                    request,
+                    f"That code is not correct. {left} attempt{'s' if left != 1 else ''} left.",
+                )
+            else:
+                messages.error(request, _otp_error_message(result))
+            return redirect("accounts:verify_email_change")
+
+        return _apply_pending_email(request, user, target)
+
+    return render(
+        request,
+        "settings/verify_email_change.html",
+        {
+            "page_title": "Verify your new email — Linkvora",
+            "settings_section": "profile",
+            "otp_action": reverse("accounts:verify_email_change"),
+            "resend_action": reverse("accounts:resend_email_change"),
+            **_otp_context(user, EMAIL_CHANGE, target),
+        },
+    )
+
+
+def _apply_pending_email(request, user, target: str):
+    """Swap the primary address only after the new inbox proved ownership."""
+    old_email = user.email
+    if User.objects.filter(email__iexact=target).exclude(pk=user.pk).exists():
+        user.pending_email = None
+        user.pending_email_requested_at = None
+        user.save(update_fields=["pending_email", "pending_email_requested_at"])
+        messages.error(
+            request,
+            "That email address was just taken by another account. Your current email was not changed.",
+        )
+        return redirect("accounts:profile")
+
+    with transaction.atomic():
+        user.email = target
+        user.email_verified = True
+        user.email_verified_at = timezone.now()
+        user.pending_email = None
+        user.pending_email_requested_at = None
+        user.save(
+            update_fields=[
+                "email",
+                "email_verified",
+                "email_verified_at",
+                "pending_email",
+                "pending_email_requested_at",
+            ]
+        )
+
+    notify(
+        user,
+        "security",
+        "Email address updated",
+        f"Your account email is now {user.email}.",
+        "/settings/profile/",
+    )
+    log_audit(user, "user.email_changed", user, "", request)
+    send_email_change_confirmation_email(request, user)
+    send_email_change_security_email(request, old_email, target, user.display_name)
+    messages.success(
+        request, "Your email address is verified and updated."
+    )
+    return redirect("accounts:profile")
+
+
+@login_required
+@require_POST
+def resend_email_change(request):
+    user = request.user
+    if not user.pending_email:
+        messages.info(request, "There is no email change waiting for verification.")
+        return redirect("accounts:profile")
+
+    limit = check_rate_limit("otp_resend", f"user:{user.pk}:email_change", 6, 3600)
+    wait = resend_wait_seconds(user, EMAIL_CHANGE)
+    if not limit.allowed:
+        messages.warning(request, "Too many codes requested. Please try again later.")
+    elif wait:
+        messages.warning(request, f"Please wait {wait} seconds before requesting another code.")
+    else:
+        sent = _send_otp(request, user, EMAIL_CHANGE, user.pending_email)
+        if sent:
+            messages.success(
+                request, f"A new code was sent to {mask_email(user.pending_email)}."
+            )
+        else:
+            messages.warning(
+                request, "Email delivery is not configured, so the code could not be sent."
+            )
+    return redirect("accounts:verify_email_change")
+
+
+@login_required
+@require_POST
+def cancel_email_change(request):
+    user = request.user
+    if user.pending_email:
+        user.pending_email = None
+        user.pending_email_requested_at = None
+        user.save(update_fields=["pending_email", "pending_email_requested_at"])
+        EmailOTP.objects.filter(
+            user=user, purpose=EMAIL_CHANGE, consumed_at__isnull=True
+        ).update(consumed_at=timezone.now())
+        messages.info(request, "The pending email change was cancelled. Your current email is unchanged.")
+    return redirect("accounts:profile")
 
 
 @login_required

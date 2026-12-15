@@ -16,7 +16,7 @@ class CampaignTests(TestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user(
-            username="campaigner", email="campaigner@example.com", password=PASSWORD
+            username="campaigner", email="campaigner@example.com", password=PASSWORD, email_verified=True
         )
         self.client.force_login(self.user)
 
@@ -61,7 +61,7 @@ class CampaignTests(TestCase):
 
     def test_campaign_is_scoped_to_owner(self):
         other = User.objects.create_user(
-            username="othercampaign", email="othercampaign@example.com", password=PASSWORD
+            username="othercampaign", email="othercampaign@example.com", password=PASSWORD, email_verified=True
         )
         campaign = Campaign.objects.create(owner=other, name="Private")
         response = self.client.patch(

@@ -1,0 +1,12 @@
+Hi {{ display_name }},
+
+Your Linkvora email address is now {{ email }}. The change was confirmed at
+{{ changed_at }}.
+
+Use this address to sign in, recover your password and receive security alerts.
+
+Open your profile: {{ profile_url }}
+
+If you did not make this change, contact support right away.
+
+— Linkvora

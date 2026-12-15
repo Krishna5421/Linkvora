@@ -13,20 +13,39 @@
 {% endblock %}
 
 {% block page %}
+{% if user.pending_email %}
+<div class="pending-email" role="status" style="margin-bottom:16px">
+  <div>
+    <strong>Pending email change</strong>
+    <p class="small muted">We sent a 6-digit code to {{ pending_email_masked }}. Your current email ({{ user.email }}) stays active until you verify it.</p>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn--primary btn--sm" href="{% url 'accounts:verify_email_change' %}">Enter code</a>
+    <form method="post" action="{% url 'accounts:resend_email_change' %}" data-otp-resend data-cooldown="{{ email_change_cooldown }}" data-label="Resend code">
+      {% csrf_token %}
+      <button class="btn btn--outline btn--sm" type="submit" data-otp-resend-button data-otp-resend-label {% if email_change_cooldown > 0 %}disabled{% endif %}>
+        {% if email_change_cooldown > 0 %}Resend code in {{ email_change_cooldown }}s{% else %}Resend code{% endif %}
+      </button>
+    </form>
+    <form method="post" action="{% url 'accounts:cancel_email_change' %}">
+      {% csrf_token %}
+      <button class="btn btn--ghost btn--sm" type="submit">Cancel</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
 <div class="settings-layout">
   <aside class="chart-card profile-card">
-    <span class="avatar avatar--lg">{{ user.initials }}</span>
-    <h2 style="font-size:1.1rem;margin:12px 0 2px">{{ user.display_name }}</h2>
-    <p class="small muted">@{{ user.username }}</p>
-    <div class="cluster" style="justify-content:center;margin-top:10px">
-      {% if user.email_verified %}
-        <span class="badge badge--active badge--dot">Email verified</span>
-      {% else %}
-        <span class="badge badge--warning badge--dot">Email unverified</span>
-      {% endif %}
-      {% if user.is_staff %}<span class="badge badge--accent">Staff</span>{% endif %}
+    <div class="profile-header">
+      <span class="avatar avatar--lg" aria-hidden="true">{{ user.initials }}</span>
+      <div class="profile-header__meta">
+        <h2>{{ user.display_name }}</h2>
+        <p class="small muted">@{{ user.username }}</p>
+        {% if user.is_staff %}<span class="badge badge--accent">Staff</span>{% endif %}
+      </div>
     </div>
-    <dl class="info-list" style="margin-top:18px">
+    <dl class="info-list profile-card__info">
       <div class="info-row"><dt>Joined</dt><dd>{{ user.date_joined|date:"d M Y" }}</dd></div>
       <div class="info-row"><dt>Last seen</dt><dd>{% if user.last_seen_at %}{{ user.last_seen_at|timesince }} ago{% else %}—{% endif %}</dd></div>
       <div class="info-row"><dt>Bio page</dt><dd><a href="{% url 'biopages:public' user.username %}" target="_blank" rel="noopener">@{{ user.username }}</a></dd></div>
@@ -38,7 +57,7 @@
       <div><h2>Account details</h2><p class="muted">Changes are saved to your account immediately.</p></div>
     </div>
 
-    <form method="post" class="stack" style="--gap:14px" novalidate>
+    <form method="post" class="stack" style="--gap:14px" novalidate id="profile-form">
       {% csrf_token %}
       {% if form.non_field_errors %}
         <div class="form-error" role="alert">{{ form.non_field_errors.0 }}</div>
@@ -59,12 +78,10 @@
       </div>
 
       <div class="field">
-        <label class="label" for="{{ form.email.id_for_label }}">Email</label>
+        <label class="label" for="{{ form.email.id_for_label }}">Email address</label>
         {{ form.email }}
         {% for error in form.email.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
-        {% if not user.email_verified %}
-          <p class="hint">Changing your email sends a new verification link when email delivery is configured.</p>
-        {% endif %}
+        <p class="hint">If you change this, we send a 6-digit code to the new address. Your current email stays active until you verify it.</p>
       </div>
 
       <div class="field">
@@ -75,10 +92,15 @@
       </div>
 
       <div class="form-actions">
-        <button class="btn btn--primary" type="submit">Save profile</button>
+        <button class="btn btn--primary" type="submit">Save changes</button>
         <a class="btn btn--ghost" href="{% url 'biopages:manager' %}">Customise bio page</a>
       </div>
     </form>
   </section>
 </div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/otp.js' %}" defer></script>
+  <script src="{% static 'js/settings.js' %}" defer></script>
 {% endblock %}

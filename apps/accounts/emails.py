@@ -134,6 +134,97 @@ def send_preferences_email(user, email_enabled: bool) -> bool:
     )
 
 
+def send_otp_email(
+    email: str,
+    code: str,
+    *,
+    purpose: str,
+    display_name: str = "",
+    expires_minutes: int = 10,
+) -> bool:
+    """Send the 6-digit code. The code is never logged or put in a URL."""
+    if not settings.EMAIL_CONFIGURED:
+        return False
+    is_change = purpose == "email_change"
+    subject = (
+        "Confirm your new Linkvora email" if is_change else "Verify your Linkvora email"
+    )
+    return send_email(
+        "otp",
+        email,
+        subject=subject,
+        context={
+            "display_name": display_name or "there",
+            "email": email,
+            "code": code,
+            "purpose": purpose,
+            "is_change": is_change,
+            "expires_minutes": expires_minutes,
+            "preheader": f"Your Linkvora verification code is {code}. It expires in {expires_minutes} minutes.",
+        },
+        reply_to=settings.EMAIL_REPLY_TO or None,
+    )
+
+
+def send_email_change_request_email(request, user, new_email: str) -> bool:
+    """Warn the current inbox that a change was requested. No code inside."""
+    if not settings.EMAIL_CONFIGURED:
+        return False
+    return send_email(
+        "email_change_request",
+        user.email,
+        subject="Email change requested for your Linkvora account",
+        context={
+            "display_name": user.display_name,
+            "old_email": user.email,
+            "new_email": new_email,
+            "requested_at": _human_time(),
+            "profile_url": _absolute(request, reverse("accounts:profile")),
+            "preheader": f"A change to {new_email} was requested. Your current address stays active until it is verified.",
+        },
+        reply_to=settings.EMAIL_REPLY_TO or None,
+    )
+
+
+def send_email_change_confirmation_email(request, user) -> bool:
+    """Confirm the new address after its OTP succeeded."""
+    if not settings.EMAIL_CONFIGURED:
+        return False
+    return send_email(
+        "email_change_confirmation",
+        user.email,
+        subject="Your Linkvora email address was updated",
+        context={
+            "display_name": user.display_name,
+            "email": user.email,
+            "changed_at": _human_time(),
+            "profile_url": _absolute(request, reverse("accounts:profile")),
+            "preheader": f"{user.email} is now the email address on your Linkvora account.",
+        },
+        reply_to=settings.EMAIL_REPLY_TO or None,
+    )
+
+
+def send_email_change_security_email(request, old_email: str, new_email: str, display_name: str) -> bool:
+    """Security notice to the address that just stopped being primary."""
+    if not settings.EMAIL_CONFIGURED:
+        return False
+    return send_email(
+        "email_change_security",
+        old_email,
+        subject="The email address on your Linkvora account changed",
+        context={
+            "display_name": display_name or "there",
+            "old_email": old_email,
+            "new_email": new_email,
+            "changed_at": _human_time(),
+            "security_url": _absolute(request, reverse("accounts:security")),
+            "preheader": f"Your account email changed from {old_email} to {new_email}.",
+        },
+        reply_to=settings.EMAIL_REPLY_TO or None,
+    )
+
+
 def send_account_deleted_email(email: str, display_name: str, username: str) -> bool:
     """Sent after the row is gone, so it deliberately takes the captured values."""
     if not email or not settings.EMAIL_CONFIGURED:

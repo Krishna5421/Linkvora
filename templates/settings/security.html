@@ -17,26 +17,14 @@
   <div class="stack" style="--gap:16px">
     <section class="settings-card">
       <div class="settings-card__head">
-        <div class="settings-card__title-row">
-          <div>
-            <h2>Email verification</h2>
-            <p class="muted">Used for password recovery and security alerts.</p>
-          </div>
-          {% if user.email_verified %}
-            <span class="badge badge--active badge--dot">Verified</span>
-          {% else %}
-            <span class="badge badge--warning badge--dot">Unverified</span>
-          {% endif %}
-        </div>
+        <h2>Email address</h2>
+        <p class="muted">Used for password recovery and security alerts.</p>
       </div>
       <div class="settings-card__body">
         <p class="small" style="margin:0">{{ user.email }}</p>
-        {% if not user.email_verified %}
-          <form method="post" action="{% url 'accounts:resend_verification' %}">
-            {% csrf_token %}
-            <button class="btn btn--outline btn--sm" type="submit">Resend verification email</button>
-          </form>
-        {% endif %}
+        <div class="form-actions">
+          <a class="btn btn--outline btn--sm" href="{% url 'accounts:profile' %}">Change email</a>
+        </div>
       </div>
     </section>
 

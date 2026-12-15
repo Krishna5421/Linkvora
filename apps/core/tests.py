@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.error
@@ -143,7 +144,7 @@ class BrevoTransportTests(TestCase):
 class LoginAlertTests(TestCase):
     def test_sign_in_from_new_ip_emails_the_owner(self):
         user = User.objects.create_user(
-            username="ada", email="ada@example.com", password="LinkvoraDemo!23"
+            username="ada", email="ada@example.com", password="LinkvoraDemo!23", email_verified=True
         )
         User.objects.filter(pk=user.pk).update(last_login_ip="10.0.0.1")
         mail.outbox = []
@@ -182,7 +183,7 @@ class WorkflowEmailTests(TestCase):
     def setUp(self):
         mail.outbox = []
 
-    def test_registration_sends_welcome_and_verification(self):
+    def test_registration_sends_otp_then_welcome_after_verification(self):
         response = self.client.post(
             reverse("accounts:register"),
             {
@@ -196,14 +197,24 @@ class WorkflowEmailTests(TestCase):
             follow=True,
         )
         self.assertEqual(response.status_code, 200)
+        user = User.objects.get(username="ada_new")
+        self.assertFalse(user.email_verified)
         kinds = [message.subject for message in mail.outbox]
-        self.assertIn("Welcome to Linkvora", kinds)
         self.assertIn("Verify your Linkvora email", kinds)
-        self.assertTrue(User.objects.filter(username="ada_new", email_verified=False).exists())
+        self.assertNotIn("Welcome to Linkvora", kinds)
+
+        otp_mail = next(m for m in mail.outbox if m.subject == "Verify your Linkvora email")
+        code = re.search(r"\b(\d{6})\b", otp_mail.body).group(1)
+        self.client.post(
+            reverse("accounts:verify_otp"),
+            {f"digit{i}": digit for i, digit in enumerate(code, start=1)},
+        )
+        self.assertTrue(User.objects.get(username="ada_new").email_verified)
+        self.assertIn("Welcome to Linkvora", [m.subject for m in mail.outbox])
 
     def test_password_change_sends_confirmation(self):
         user = User.objects.create_user(
-            username="ada", email="ada@example.com", password="LinkvoraDemo!23"
+            username="ada", email="ada@example.com", password="LinkvoraDemo!23", email_verified=True
         )
         self.client.force_login(user)
         self.client.post(
@@ -324,7 +335,7 @@ class BrevoTransportBehaviourTests(TestCase):
 class LoginAlertDeduplicationTests(TestCase):
     def test_same_device_sign_in_does_not_repeat_the_alert(self):
         user = User.objects.create_user(
-            username="bea", email="bea@example.com", password="LinkvoraDemo!23"
+            username="bea", email="bea@example.com", password="LinkvoraDemo!23", email_verified=True
         )
         mail.outbox = []
         credentials = {"identifier": "bea", "password": "LinkvoraDemo!23"}
@@ -342,7 +353,7 @@ class PreferenceEmailTests(TestCase):
     def setUp(self):
         mail.outbox = []
         self.user = User.objects.create_user(
-            username="prefs", email="prefs@example.com", password="LinkvoraDemo!23"
+            username="prefs", email="prefs@example.com", password="LinkvoraDemo!23", email_verified=True
         )
         self.client.force_login(self.user)
         self.payload = {

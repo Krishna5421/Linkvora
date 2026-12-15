@@ -23,7 +23,7 @@ class LinkAPITests(TestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user(
-            username="owner", email="owner@example.com", password=PASSWORD
+            username="owner", email="owner@example.com", password=PASSWORD, email_verified=True
         )
 
     def create_link(self, **overrides):
@@ -68,7 +68,7 @@ class LinkAPITests(TestCase):
 
     def test_owner_cannot_edit_another_users_link(self):
         other = User.objects.create_user(
-            username="other", email="other@example.com", password=PASSWORD
+            username="other", email="other@example.com", password=PASSWORD, email_verified=True
         )
         link = ShortLink.objects.create(alias="secret", owner=other, original_url="https://example.com/x")
         self.client.force_login(self.user)
@@ -165,7 +165,7 @@ class LinkAPITests(TestCase):
 
     def test_permanent_delete_is_owner_scoped(self):
         other = User.objects.create_user(
-            username="stranger", email="stranger@example.com", password=PASSWORD
+            username="stranger", email="stranger@example.com", password=PASSWORD, email_verified=True
         )
         link = ShortLink.objects.create(
             alias="not-yours", owner=other, original_url="https://example.com/yours"
@@ -235,7 +235,7 @@ class RedirectTests(TestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user(
-            username="clicker", email="clicker@example.com", password=PASSWORD
+            username="clicker", email="clicker@example.com", password=PASSWORD, email_verified=True
         )
 
     def test_active_link_redirects_and_records_click(self):
@@ -310,7 +310,7 @@ class AnalyticsAPITests(TestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user(
-            username="stats", email="stats@example.com", password=PASSWORD
+            username="stats", email="stats@example.com", password=PASSWORD, email_verified=True
         )
         self.client.force_login(self.user)
         self.link = ShortLink.objects.create(
@@ -332,7 +332,7 @@ class AnalyticsAPITests(TestCase):
 
     def test_link_analytics_scoped_to_owner(self):
         other = User.objects.create_user(
-            username="nosy", email="nosy@example.com", password=PASSWORD
+            username="nosy", email="nosy@example.com", password=PASSWORD, email_verified=True
         )
         ShortLink.objects.create(alias="private", owner=other, original_url="https://example.com/private")
         response = self.client.get("/api/analytics/link/private/")

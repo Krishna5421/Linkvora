@@ -5,7 +5,6 @@ import re
 from django import forms
 from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError
-from django.db.models import Q
 
 from .constants import RESERVED_USERNAMES
 from .models import User
@@ -154,20 +153,62 @@ class ProfileForm(StyledForm):
 
     def clean_email(self):
         email = (self.cleaned_data.get("email") or "").strip().lower()
-        if User.objects.filter(Q(email__iexact=email)).exclude(pk=self.user.pk).exists():
+        if email == (self.user.email or "").lower():
+            return self.user.email
+        if User.objects.filter(email__iexact=email).exclude(pk=self.user.pk).exists():
             raise ValidationError("Another account already uses this email.")
+        # A pending address belongs to another account until it is verified.
+        if (
+            User.objects.filter(pending_email__iexact=email)
+            .exclude(pk=self.user.pk)
+            .exists()
+        ):
+            raise ValidationError("That email is already waiting for verification on another account.")
         return email
 
+    @property
+    def requested_email(self) -> str:
+        """The submitted address, even before the form is saved."""
+        if self.is_bound and self.data.get("email"):
+            return self.data.get("email", "").strip().lower()
+        return (self.initial.get("email") or "").strip().lower()
+
     def save(self):
+        """Save profile fields only. Email changes go through OTP verification."""
         data = self.cleaned_data
         self.user.full_name = data.get("full_name", "").strip()
         self.user.username = data["username"]
-        if data["email"] != self.user.email:
-            self.user.email = data["email"]
-            self.user.email_verified = False
-            self.user.email_verified_at = None
-        self.user.save()
+        self.user.save(update_fields=["full_name", "username"])
         return self.user
+
+
+class ChangeEmailForm(StyledForm):
+    """Used while an account still waits for its first verification."""
+
+    email = forms.EmailField(
+        label="Email address",
+        widget=forms.EmailInput(
+            attrs={"autocomplete": "email", "placeholder": "you@example.com"}
+        ),
+    )
+
+    def __init__(self, *args, user: User, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        if not self.is_bound:
+            self.initial = {"email": user.email}
+
+    def clean_email(self):
+        email = (self.cleaned_data.get("email") or "").strip().lower()
+        if User.objects.filter(email__iexact=email).exclude(pk=self.user.pk).exists():
+            raise ValidationError("Another account already uses this email.")
+        if (
+            User.objects.filter(pending_email__iexact=email)
+            .exclude(pk=self.user.pk)
+            .exists()
+        ):
+            raise ValidationError("That email is already waiting for verification on another account.")
+        return email
 
 
 class PreferencesForm(StyledForm):

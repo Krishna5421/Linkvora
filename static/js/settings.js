@@ -33,6 +33,22 @@
   window.addEventListener("themechange", syncCards);
   syncCards();
 
+  const profileForm = document.getElementById("profile-form");
+  if (profileForm) {
+    profileForm.addEventListener("submit", (event) => {
+      const submit = profileForm.querySelector('button[type="submit"]');
+      if (!submit) return;
+      if (submit.dataset.lvBusy === "1") {
+        event.preventDefault();
+        return;
+      }
+      if (typeof LV.busy === "function") LV.busy(submit, true, "Saving…");
+      setTimeout(() => {
+        if (typeof LV.busy === "function") LV.busy(submit, false);
+      }, 12000);
+    });
+  }
+
   const animations = document.getElementById("animations-enabled");
   if (animations) {
     animations.addEventListener("change", () => {

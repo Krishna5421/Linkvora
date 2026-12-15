@@ -1,0 +1,32 @@
+{% comment %}
+Shared 6-digit code form. Views pass otp_action, resend_action, masked_email,
+seconds_left and cooldown.
+{% endcomment %}
+<form method="post" action="{{ otp_action }}" class="stack otp-form" id="otp-form" data-otp-form novalidate>
+  {% csrf_token %}
+  <div class="field">
+    <span class="label" id="otp-label">6-digit code</span>
+    <div class="otp-inputs" role="group" aria-labelledby="otp-label">
+      {% for digit in "123456" %}
+        <input class="otp-input" type="text" name="digit{{ forloop.counter }}" id="otp-digit-{{ forloop.counter }}"
+               inputmode="numeric" pattern="[0-9]*" maxlength="1" required
+               autocomplete="{% if forloop.first %}one-time-code{% else %}off{% endif %}"
+               aria-label="Digit {{ forloop.counter }} of 6">
+      {% endfor %}
+    </div>
+  </div>
+
+  <p class="hint otp-expiry" data-otp-expiry data-seconds-left="{{ seconds_left }}" aria-live="polite">
+    {% if seconds_left > 0 %}This code expires 10 minutes after it was sent.{% else %}This code has expired. Request a new code.{% endif %}
+  </p>
+
+  <button class="btn btn--primary btn--block btn--lg" type="submit" data-otp-submit>Verify code</button>
+</form>
+
+<form method="post" action="{{ resend_action }}" class="otp-resend" data-otp-resend data-cooldown="{{ cooldown }}" data-label="Resend code">
+  {% csrf_token %}
+  <button class="btn btn--outline btn--sm" type="submit" data-otp-resend-button data-otp-resend-label {% if cooldown > 0 %}disabled{% endif %}>
+    {% if cooldown > 0 %}Resend code in {{ cooldown }}s{% else %}Resend code{% endif %}
+  </button>
+  <span class="hint">A new code cancels the previous one.</span>
+</form>

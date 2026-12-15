@@ -22,10 +22,10 @@ PASSWORD = "Isolation!23"
 class CrossAccountIsolationTests(TestCase):
     def setUp(self):
         self.alice = User.objects.create_user(
-            username="alice", email="alice@example.com", password=PASSWORD
+            username="alice", email="alice@example.com", password=PASSWORD, email_verified=True
         )
         self.bob = User.objects.create_user(
-            username="bob", email="bob@example.com", password=PASSWORD
+            username="bob", email="bob@example.com", password=PASSWORD, email_verified=True
         )
         self.alice_link = ShortLink.objects.create(
             alias="alice-link",

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container">
+  <div class="auth">
+    {% include "accounts/_aside.html" %}
+
+    <div class="auth__card">
+      <div class="auth__head">
+        <span class="eyebrow">One step left</span>
+        <h1>Verify your email</h1>
+        <p class="muted">We sent a 6-digit code to <strong>{{ masked_email }}</strong>. Enter it below to activate your account. You will go straight to your dashboard.</p>
+      </div>
+
+      {% include "accounts/_otp_form.html" %}
+
+      <p class="auth__foot">
+        Wrong address? <a href="{% url 'accounts:change_email' %}">Change email</a>
+      </p>
+
+      <form method="post" action="{% url 'accounts:logout' %}" style="margin-top:10px;text-align:center">
+        {% csrf_token %}
+        <button class="btn btn--ghost btn--sm" type="submit">Sign out</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/otp.js' %}" defer></script>
+{% endblock %}

@@ -33,7 +33,7 @@ class BioPageFlowTests(TestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user(
-            username="ada", email="ada@example.com", password=PASSWORD
+            username="ada", email="ada@example.com", password=PASSWORD, email_verified=True
         )
         self.page = BioPage.objects.create(owner=self.user, title="Ada Lovelace")
         self.bio_link = BioLink.objects.create(
@@ -73,7 +73,7 @@ class NotificationFlowTests(TestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user(
-            username="ada", email="ada@example.com", password=PASSWORD
+            username="ada", email="ada@example.com", password=PASSWORD, email_verified=True
         )
         self.client.force_login(self.user)
         self.note = Notification.objects.create(user=self.user, title="Hello")
@@ -110,10 +110,10 @@ class AdminFlowTests(TestCase):
     def setUp(self):
         cache.clear()
         self.staff = User.objects.create_user(
-            username="ops", email="ops@example.com", password=PASSWORD, is_staff=True
+            username="ops", email="ops@example.com", password=PASSWORD, is_staff=True, email_verified=True
         )
         self.owner = User.objects.create_user(
-            username="owner", email="owner@example.com", password=PASSWORD
+            username="owner", email="owner@example.com", password=PASSWORD, email_verified=True
         )
         self.link = ShortLink.objects.create(
             alias="reported", owner=self.owner, original_url="https://example.com/x"
@@ -157,7 +157,7 @@ class AdminFlowTests(TestCase):
 class AccountDeletionTests(TestCase):
     def test_delete_account_removes_data_and_sends_confirmation(self):
         user = User.objects.create_user(
-            username="gone", email="gone@example.com", password=PASSWORD
+            username="gone", email="gone@example.com", password=PASSWORD, email_verified=True
         )
         ShortLink.objects.create(alias="gone-link", owner=user, original_url="https://example.com/g")
         self.client.force_login(user)

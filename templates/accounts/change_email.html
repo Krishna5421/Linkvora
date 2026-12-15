@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container">
+  <div class="auth">
+    {% include "accounts/_aside.html" %}
+
+    <div class="auth__card">
+      <div class="auth__head">
+        <span class="eyebrow">Email verification</span>
+        <h1>Change email address</h1>
+        <p class="muted">Enter the address you want to use. We will send a new 6-digit code to it.</p>
+      </div>
+
+      <form method="post" class="stack" style="--gap:14px" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="form-error" role="alert">{{ form.non_field_errors.0 }}</div>
+        {% endif %}
+        <div class="field">
+          <label class="label" for="{{ form.email.id_for_label }}">Email address</label>
+          {{ form.email }}
+          {% for error in form.email.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+        </div>
+        <button class="btn btn--primary btn--block btn--lg" type="submit">Send new code</button>
+      </form>
+
+      <p class="auth__foot">
+        <a href="{% url 'accounts:verify_otp' %}">Back to verification</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

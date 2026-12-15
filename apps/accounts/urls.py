@@ -9,8 +9,26 @@ urlpatterns = [
     path("register/", views.register, name="register"),
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
+    path("verify-email/", views.verify_otp_view, name="verify_otp"),
+    path("verify-email/resend/", views.resend_otp, name="resend_otp"),
+    path("verify-email/change/", views.change_email, name="change_email"),
     path("verify-email/<str:token>/", views.verify_email, name="verify_email"),
-    path("verify-email/resend/", views.resend_verification, name="resend_verification"),
+    path("verify-email/resend-legacy/", views.resend_verification, name="resend_verification"),
+    path(
+        "settings/profile/email/verify/",
+        views.verify_email_change,
+        name="verify_email_change",
+    ),
+    path(
+        "settings/profile/email/resend/",
+        views.resend_email_change,
+        name="resend_email_change",
+    ),
+    path(
+        "settings/profile/email/cancel/",
+        views.cancel_email_change,
+        name="cancel_email_change",
+    ),
     # Password reset (Django's audited implementation, Linkvora templates)
     path(
         "password-reset/",

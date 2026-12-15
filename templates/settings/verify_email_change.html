@@ -1,0 +1,35 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{% url 'links:dashboard' %}">Dashboard</a><span>/</span><a href="{% url 'accounts:profile' %}">Profile</a><span>/</span><span>Verify email</span></div>
+    <h1>Verify your new email</h1>
+    <p>Confirm the 6-digit code sent to your new address. Your current email stays active until then.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block page %}
+<div class="settings-card" style="max-width:560px">
+  <div class="settings-card__head">
+    <h2>Enter your code</h2>
+    <p class="muted">We sent a 6-digit code to <strong>{{ target_email }}</strong>. It expires in 10 minutes.</p>
+  </div>
+  <div class="settings-card__body">
+    {% include "accounts/_otp_form.html" %}
+
+    <p class="small muted" style="margin:0">Current email (still active): <strong>{{ user.email }}</strong></p>
+
+    <form method="post" action="{% url 'accounts:cancel_email_change' %}" id="cancel-email-change">
+      {% csrf_token %}
+      <button class="btn btn--ghost btn--sm" type="submit">Cancel email change</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{% static 'js/otp.js' %}" defer></script>
+{% endblock %}

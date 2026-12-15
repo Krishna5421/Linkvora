@@ -1,0 +1,9 @@
+{% extends "emails/base_email.html" %}
+{% block content %}
+<h1 class="lv-h1" style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#EDF2FF;font-weight:700;">Your email address was updated</h1>
+<p style="margin:0 0 6px;">Hi {{ display_name }},</p>
+<p style="margin:0 0 8px;">Your Linkvora email address is now <strong class="lv-strong" style="color:#EDF2FF;">{{ email }}</strong>. The change was confirmed at {{ changed_at }}.</p>
+<p style="margin:0 0 8px;">Use this address to sign in, recover your password and receive security alerts.</p>
+{% include "emails/_button.html" with url=profile_url label="Open my profile" %}
+<p style="margin:0;color:#8A97AE;font-size:13px;">If you did not make this change, contact support right away.</p>
+{% endblock %}
